@@ -200,8 +200,9 @@ class _DashboardPageState extends State<DashboardPage> {
         child: StreamBuilder<List<Map<String, dynamic>>>(
           stream: _stream,
           builder: (context, snap) {
-            final rows = [...(snap.data ?? [])]..sort((a, b) =>
-                '${a[cDate]} ${a[cTime]}'.compareTo('${b[cDate]} ${b[cTime]}'));
+            final rows = <Map<String, dynamic>>[...(snap.data ?? const [])]
+              ..sort((a, b) =>
+                  '${a[cDate]} ${a[cTime]}'.compareTo('${b[cDate]} ${b[cTime]}'));
             int count(String s) => rows.where((r) => _statusOf(r) == s).length;
             final q = _search.text.trim().toLowerCase();
             final list = rows
