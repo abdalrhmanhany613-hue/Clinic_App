@@ -139,14 +139,12 @@ class _DashboardPageState extends State<DashboardPage> {
 
   Future<void> _loadLookups() async {
     try {
-      final results = await Future.wait([
-        _client.from('patients').select('id,name'),
-        _client.from('doctors').select('id,name'),
-      ]);
+      final patientsRows = await _client.from('patients').select('id,name');
+      final doctorsRows = await _client.from('doctors').select('id,name');
       if (!mounted) return;
       setState(() {
-        _patientNames = {for (final p in results[0]) p['id']: '${p['name']}'};
-        _doctorNames = {for (final d in results[1]) d['id']: '${d['name']}'};
+        _patientNames = {for (final p in patientsRows) p['id']: '${p['name']}'};
+        _doctorNames = {for (final d in doctorsRows) d['id']: '${d['name']}'};
       });
     } catch (_) {}
   }

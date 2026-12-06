@@ -39,10 +39,11 @@ jobs:
       - name: Build Doctor Dashboard (Web)
         run: |
           mkdir -p _site
-          cp -r build/web/* _site/
+          cp -r build/web/. _site/
+          rm -rf build/web
           flutter build web -t lib/dashboard_main.dart --release --base-href /Clinic_App/dashboard/
           mkdir -p _site/dashboard
-          cp -r build/web/* _site/dashboard/
+          cp -r build/web/. _site/dashboard/
 
       - name: Setup Pages
         uses: actions/configure-pages@v5
