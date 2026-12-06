@@ -216,6 +216,13 @@ function doctorMatchesSpecialty(doc: DoctorRow, spec: string): boolean {
   return s.includes(normalizeArabic(spec));
 }
 
+const DOCTOR_ALIASES: Record<number, string[]> = {
+  1: ["احمد علي", "ahmed ali", "احمد"],
+  2: ["ساره محمد", "sara mohamed", "ساره"],
+  3: ["عمر حسن", "omar hassan", "عمر"],
+  4: ["نور عادل", "nour adel", "نور"],
+};
+
 function findDoctorsByQuery(
   norm: string,
   doctors: DoctorRow[],
@@ -223,7 +230,9 @@ function findDoctorsByQuery(
   const byName = doctors.filter((d) => {
     const cleanName = normalizeArabic(d.name).replace(/^د\.?\s*|^dr\.?\s*/i, "");
     const parts = cleanName.split(/\s+/).filter((p) => p.length >= 3);
-    return parts.some((p) => norm.includes(p));
+    if (parts.some((p) => norm.includes(p))) return true;
+    const aliases = DOCTOR_ALIASES[d.id] ?? [];
+    return aliases.some((a) => norm.includes(a));
   });
   if (byName.length > 0) {
     return { matched: byName, spec: null };
