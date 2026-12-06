@@ -1,0 +1,57 @@
+name: Deploy Clinic App to GitHub Pages
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  build_and_deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build Patient App (Web)
+        run: flutter build web -t lib/main.dart --release --base-href /Clinic_App/
+
+      - name: Build Doctor Dashboard (Web)
+        run: |
+          mkdir -p _site
+          cp -r build/web/* _site/
+          flutter build web -t lib/dashboard_main.dart --release --base-href /Clinic_App/dashboard/
+          mkdir -p _site/dashboard
+          cp -r build/web/* _site/dashboard/
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
