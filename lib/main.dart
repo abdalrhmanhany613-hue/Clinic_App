@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -10,8 +11,9 @@ import 'supabase_config.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Supabase.initialize(url: supabaseUrl, anonKey: supabaseKey);
-  SystemChrome.setPreferredOrientations(const [DeviceOrientation.portraitUp]);
-  SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+  if (!kIsWeb) {
+    await SystemChrome.setPreferredOrientations(const [DeviceOrientation.portraitUp]);
+  }
   runApp(MaterialApp(
     debugShowCheckedModeBanner: false,
     theme: ThemeData(primarySwatch: Colors.teal),
@@ -84,6 +86,32 @@ class _ClinicDemoState extends State<ClinicDemo> {
   late final List<Uint8List> _screens = _screenJpegChunks
       .map((chunks) => base64Decode(chunks.join()))
       .toList(growable: false);
+  late final List<double> _screenAspectRatios =
+      _screens.map(_jpegAspectRatio).toList(growable: false);
+
+  static double _jpegAspectRatio(Uint8List bytes) {
+    var i = 2;
+    while (i + 8 < bytes.length) {
+      if (bytes[i] != 0xFF) {
+        i++;
+        continue;
+      }
+      final marker = bytes[i + 1];
+      if (marker == 0xC0 || marker == 0xC2) {
+        final h = (bytes[i + 5] << 8) | bytes[i + 6];
+        final w = (bytes[i + 7] << 8) | bytes[i + 8];
+        if (h > 0 && w > 0) return w / h;
+      }
+      if (marker == 0xD8 || marker == 0xD9 || marker == 0x01 || (marker >= 0xD0 && marker <= 0xD7)) {
+        i += 2;
+      } else {
+        final len = (bytes[i + 2] << 8) | bytes[i + 3];
+        if (len < 2) break;
+        i += 2 + len;
+      }
+    }
+    return 9 / 19.5;
+  }
   int _page = 0;
   int _patientId = 1;
   int? _lastAppointmentId;
@@ -851,37 +879,112 @@ class _ClinicDemoState extends State<ClinicDemo> {
 
   @override
   Widget build(BuildContext context) {
-    return WillPopScope(onWillPop: _handleSystemBack, child: Directionality(textDirection: TextDirection.rtl, child: Scaffold(
-        backgroundColor: Colors.white,
-        body: LayoutBuilder(builder: (context, constraints) {
-          final width = constraints.maxWidth;
-          final height = constraints.maxHeight;
-          return SizedBox.expand(child: Stack(fit: StackFit.expand, children: [
-              Image.memory(_screens[_page], fit: BoxFit.fill, gaplessPlayback: true, filterQuality: FilterQuality.high),
-              _specialtyResultsPanel(width,height),
-              if (_page == 14 && _chatReply.isNotEmpty)
-                Positioned(left:.18*width,top:.62*height,width:.64*width,height:.20*height,
-                  child: IgnorePointer(child:Column(mainAxisAlignment:MainAxisAlignment.end,children:[
-                    Align(alignment:Alignment.centerLeft,child:Container(margin:const EdgeInsets.only(bottom:6),padding:const EdgeInsets.all(8),
-                      decoration:BoxDecoration(color:const Color(0xE6A9D7F1),borderRadius:BorderRadius.circular(14)),
-                      child:Text(_chatQuestion,textDirection:TextDirection.rtl,maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(color:_navy,fontSize:12)))),
-                    Align(alignment:Alignment.centerRight,child:Container(padding:const EdgeInsets.all(8),
-                      decoration:BoxDecoration(color:const Color(0xE6BFEDE2),borderRadius:BorderRadius.circular(14)),
-                      child:Text(_chatReply,textDirection:TextDirection.rtl,maxLines:3,overflow:TextOverflow.ellipsis,style:const TextStyle(color:_navy,fontSize:12)))),
-                  ]))),
-              ..._screenInputs(_page, width, height),
-              for (final hit in _hotspots(_page))
-                Positioned(
-                  left: _screenX(hit.x) * width,
-                  top: hit.y * height,
-                  width: _screenW(hit.w) * width,
-                  height: hit.h * height,
-                  child: Semantics(button: true, label: hit.label, child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
+    final screenContent = LayoutBuilder(builder: (context, constraints) {
+      final width = constraints.maxWidth;
+      final height = constraints.maxHeight;
+      return SizedBox.expand(
+        child: Stack(fit: StackFit.expand, children: [
+          Image.memory(_screens[_page],
+              fit: BoxFit.fill,
+              gaplessPlayback: true,
+              filterQuality: FilterQuality.high),
+          _specialtyResultsPanel(width, height),
+          if (_page == 14 && _chatReply.isNotEmpty)
+            Positioned(
+                left: .18 * width,
+                top: .62 * height,
+                width: .64 * width,
+                height: .20 * height,
+                child: IgnorePointer(
+                    child: Column(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: [
+                      Align(
+                          alignment: Alignment.centerLeft,
+                          child: Container(
+                              margin: const EdgeInsets.only(bottom: 6),
+                              padding: const EdgeInsets.all(8),
+                              decoration: BoxDecoration(
+                                  color: const Color(0xE6A9D7F1),
+                                  borderRadius: BorderRadius.circular(14)),
+                              child: Text(_chatQuestion,
+                                  textDirection: TextDirection.rtl,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                      color: _navy, fontSize: 12)))),
+                      Align(
+                          alignment: Alignment.centerRight,
+                          child: Container(
+                              padding: const EdgeInsets.all(8),
+                              decoration: BoxDecoration(
+                                  color: const Color(0xE6BFEDE2),
+                                  borderRadius: BorderRadius.circular(14)),
+                              child: Text(_chatReply,
+                                  textDirection: TextDirection.rtl,
+                                  maxLines: 4,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                      color: _navy, fontSize: 12)))),
+                    ]))),
+          for (final hit in _hotspots(_page))
+            Positioned(
+              left: _screenX(hit.x) * width,
+              top: hit.y * height,
+              width: _screenW(hit.w) * width,
+              height: hit.h * height,
+              child: Semantics(
+                button: true,
+                label: hit.label,
+                child: Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    splashColor: const Color(0x227ED6B8),
+                    highlightColor: const Color(0x117ED6B8),
                     onTap: () => _activate(hit.action),
-                    child: const SizedBox.expand()))),
-            ]));
-        }),
-      )));
+                  ),
+                ),
+              ),
+            ),
+          ..._screenInputs(_page, width, height),
+        ]),
+      );
+    });
+
+    return PopScope(
+      canPop: _page == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _handleSystemBack();
+      },
+      child: Directionality(
+        textDirection: TextDirection.rtl,
+        child: Scaffold(
+          backgroundColor: const Color(0xFFEAF2F4),
+          body: SafeArea(
+            child: Center(
+              child: AspectRatio(
+                aspectRatio: _screenAspectRatios[_page],
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(kIsWeb ? 20 : 0),
+                    boxShadow: kIsWeb
+                        ? const [
+                            BoxShadow(
+                                color: Color(0x22102A50),
+                                blurRadius: 24,
+                                offset: Offset(0, 8))
+                          ]
+                        : null,
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: screenContent,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }
