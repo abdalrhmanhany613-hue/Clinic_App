@@ -21,6 +21,20 @@ const Color kField = Color(0xFFE9F4F5);
 const Color kLine = Color(0xFFD7EAED);
 const Color kDanger = Color(0xFFD6455D);
 const Color kGold = Color(0xFFE0A81C);
+const Color kCta = Color(0xFF00A87E);
+const Color kCtaDark = Color(0xFF008F6B);
+const Color kTileBlue = Color(0xFFD8E9FB);
+const Color kTileMint = Color(0xFFD3F1E6);
+const Color kTileLav = Color(0xFFE3E1F9);
+const Color kTilePink = Color(0xFFFBE0E7);
+const Color kTileAmber = Color(0xFFFBEFD2);
+const Color kInkBlue = Color(0xFF2C6E9B);
+const Color kInkMint = Color(0xFF1E8C6F);
+const Color kInkLav = Color(0xFF5B57A8);
+const Color kInkPink = Color(0xFFB4506A);
+const Color kInkAmber = Color(0xFF9A7412);
+const LinearGradient kCtaGrad =
+    LinearGradient(colors: <Color>[Color(0xFF00B389), Color(0xFF3FA9C9)]);
 
 const LinearGradient kBrandGrad = LinearGradient(
   colors: <Color>[kMintSoft, kBlue],
@@ -93,10 +107,11 @@ class MedRecord {
 }
 
 class ChatMsg {
-  const ChatMsg(this.text, {this.fromBot = true});
+  const ChatMsg(this.text, {this.fromBot = true, this.time = '10:09'});
 
   final String text;
   final bool fromBot;
+  final String time;
 }
 
 const List<Doctor> kDoctors = <Doctor>[
@@ -104,7 +119,7 @@ const List<Doctor> kDoctors = <Doctor>[
     name: 'د. سارة أحمد',
     specialty: 'طب الأسنان',
     clinic: 'عيادات النور • الرياض',
-    price: '120 ريال',
+    price: '120 ج.م',
     rating: '4.9',
     reviews: '128',
     availability: 'متاح اليوم',
@@ -114,7 +129,7 @@ const List<Doctor> kDoctors = <Doctor>[
     name: 'د. محمد العلي',
     specialty: 'طب الأطفال',
     clinic: 'مركز العافية • الرياض',
-    price: '150 ريال',
+    price: '150 ج.م',
     rating: '4.8',
     reviews: '95',
     availability: 'متاح اليوم',
@@ -124,7 +139,7 @@ const List<Doctor> kDoctors = <Doctor>[
     name: 'د. ليلى حسن',
     specialty: 'الجلدية',
     clinic: 'مجمع الشفاء • الرياض',
-    price: '100 ريال',
+    price: '100 ج.م',
     rating: '4.7',
     reviews: '74',
     availability: 'متاح اليوم',
@@ -134,7 +149,7 @@ const List<Doctor> kDoctors = <Doctor>[
     name: 'د. أحمد خالد',
     specialty: 'أمراض القلب',
     clinic: 'مركز القلب الطبي • الرياض',
-    price: '400 ريال',
+    price: '400 ج.م',
     rating: '4.6',
     reviews: '156',
     availability: 'متاح غدًا',
@@ -144,7 +159,7 @@ const List<Doctor> kDoctors = <Doctor>[
     name: 'د. منى أحمد',
     specialty: 'طب عام',
     clinic: 'عيادات الزهراء • الرياض',
-    price: '120 ريال',
+    price: '120 ج.م',
     rating: '4.5',
     reviews: '88',
     availability: 'متاح اليوم',
@@ -183,9 +198,34 @@ class ClinicApp extends StatefulWidget {
   State<ClinicApp> createState() => _ClinicAppState();
 }
 
+enum _Size { compact, medium, expanded }
+
 class _ClinicAppState extends State<ClinicApp> {
-  int _page = 0;
+  int _page = const int.fromEnvironment('START_PAGE');
   int _patientId = 1;
+  double _windowWidth = 390;
+
+  _Size get _size {
+    if (_windowWidth >= 1024) return _Size.expanded;
+    if (_windowWidth >= 600) return _Size.medium;
+    return _Size.compact;
+  }
+
+  int get _columns =>
+      _size == _Size.expanded ? 3 : (_size == _Size.medium ? 2 : 1);
+
+  void _selectNav(int i) {
+    if (i == 0) {
+      _replace(5);
+    } else if (i == 1) {
+      _go(12);
+    } else if (i == 2) {
+      _go(14);
+    } else {
+      _go(16);
+    }
+  }
+
   final List<int> _history = <int>[];
 
   String _userName = 'أحمد محمد';
@@ -314,8 +354,10 @@ class _ClinicAppState extends State<ClinicApp> {
       );
   }
 
-  Future<String?> _askText(String title, {String hint = '', String initial = ''}) async {
-    final TextEditingController controller = TextEditingController(text: initial);
+  Future<String?> _askText(String title,
+      {String hint = '', String initial = ''}) async {
+    final TextEditingController controller =
+        TextEditingController(text: initial);
     final String? value = await showDialog<String>(
       context: context,
       builder: (BuildContext dialogContext) => AlertDialog(
@@ -332,7 +374,8 @@ class _ClinicAppState extends State<ClinicApp> {
             child: const Text('إلغاء'),
           ),
           ElevatedButton(
-            onPressed: () => Navigator.pop(dialogContext, controller.text.trim()),
+            onPressed: () =>
+                Navigator.pop(dialogContext, controller.text.trim()),
             child: const Text('حفظ'),
           ),
         ],
@@ -422,7 +465,9 @@ class _ClinicAppState extends State<ClinicApp> {
       ),
     );
     if (ok == true) {
-      if (name.text.trim().isEmpty || phone.text.trim().isEmpty || password.text.isEmpty) {
+      if (name.text.trim().isEmpty ||
+          phone.text.trim().isEmpty ||
+          password.text.isEmpty) {
         _toast('اكتب الاسم ورقم الهاتف وكلمة المرور');
       } else {
         setState(() {
@@ -545,9 +590,11 @@ class _ClinicAppState extends State<ClinicApp> {
       list = list.where((Doctor d) => d.availability == 'متاح اليوم').toList();
     }
     if (_sortMode == 'cheap') {
-      list.sort((Doctor a, Doctor b) => _priceValue(a).compareTo(_priceValue(b)));
+      list.sort(
+          (Doctor a, Doctor b) => _priceValue(a).compareTo(_priceValue(b)));
     } else if (_sortMode == 'rating') {
-      list.sort((Doctor a, Doctor b) => double.parse(b.rating).compareTo(double.parse(a.rating)));
+      list.sort((Doctor a, Doctor b) =>
+          double.parse(b.rating).compareTo(double.parse(a.rating)));
     }
     return list;
   }
@@ -567,7 +614,8 @@ class _ClinicAppState extends State<ClinicApp> {
   }
 
   Future<void> _addRecord() async {
-    final String? title = await _askText('إضافة معلومة طبية', hint: 'مثال: حساسية البنسلين');
+    final String? title =
+        await _askText('إضافة معلومة طبية', hint: 'مثال: حساسية البنسلين');
     if (title == null || title.isEmpty) return;
     setState(() {
       _records.add(MedRecord(
@@ -580,6 +628,11 @@ class _ClinicAppState extends State<ClinicApp> {
     _toast('تمت إضافة $title لملفك الطبي');
   }
 
+  String _clock() {
+    final DateTime now = DateTime.now();
+    return '${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}';
+  }
+
   Future<void> _sendChat() async {
     final String prompt = _chatInput.text.trim();
     if (prompt.isEmpty) {
@@ -588,8 +641,9 @@ class _ClinicAppState extends State<ClinicApp> {
     }
     _chatInput.clear();
     FocusScope.of(context).unfocus();
+    final String stamp = _clock();
     setState(() {
-      _chat.add(ChatMsg(prompt, fromBot: false));
+      _chat.add(ChatMsg(prompt, fromBot: false, time: stamp));
     });
     String reply = '';
     try {
@@ -605,7 +659,7 @@ class _ClinicAppState extends State<ClinicApp> {
     }
     if (!mounted) return;
     setState(() {
-      _chat.add(ChatMsg(reply));
+      _chat.add(ChatMsg(reply, time: _clock()));
     });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_chatScroll.hasClients) {
@@ -632,7 +686,9 @@ class _ClinicAppState extends State<ClinicApp> {
     if (prompt.contains('جلد')) {
       return 'د. ليلى حسن متاحة غدًا من الساعة 10:00 صباحًا. سعر الكشف 100 ريال.';
     }
-    if (prompt.contains('موعد') || prompt.contains('ميعاد') || prompt.contains('جدول')) {
+    if (prompt.contains('موعد') ||
+        prompt.contains('ميعاد') ||
+        prompt.contains('جدول')) {
       return 'اكتب اسم التخصص الذي تبحث عنه: أطفال، أسنان، قلب، أو جلدية، وسأعرض المواعيد المتاحة.';
     }
     return 'أقدر أساعدك بمواعيد الأطباء المتاحة في العيادة. اسأل عن تخصص الأطفال أو الأسنان أو القلب أو الجلدية.';
@@ -667,7 +723,8 @@ class _ClinicAppState extends State<ClinicApp> {
           surface: Colors.white,
         ),
         scaffoldBackgroundColor: kBg,
-        textTheme: ThemeData.light().textTheme.apply(bodyColor: kInk, displayColor: kInk),
+        textTheme:
+            ThemeData.light().textTheme.apply(bodyColor: kInk, displayColor: kInk),
         snackBarTheme: const SnackBarThemeData(
           behavior: SnackBarBehavior.floating,
           backgroundColor: kNavy,
@@ -689,37 +746,53 @@ class _ClinicAppState extends State<ClinicApp> {
   }
 
   Widget _shell() {
-    return LayoutBuilder(
-      builder: (BuildContext context, BoxConstraints constraints) {
-        final bool wide = constraints.maxWidth > 560;
-        Widget screen = _screenFor(_page);
-        if (wide) {
-          screen = Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 430, maxHeight: 900),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(28),
-                child: DecoratedBox(
-                  decoration: const BoxDecoration(
-                    color: Colors.white,
-                    boxShadow: <BoxShadow>[
-                      BoxShadow(color: Color(0x220F2E45), blurRadius: 40, offset: Offset(0, 18)),
-                    ],
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      body: LayoutBuilder(
+        builder: (BuildContext context, BoxConstraints constraints) {
+          _windowWidth = constraints.maxWidth;
+          final Widget body = _screenFor(_page);
+          return DecoratedBox(
+            decoration: const BoxDecoration(gradient: kPageGrad),
+            child: Stack(
+              children: <Widget>[
+                _softCircle(
+                    top: -130,
+                    right: -90,
+                    size: 340,
+                    color: const Color(0x2E7ED6B8)),
+                _softCircle(
+                    top: 240,
+                    left: -130,
+                    size: 300,
+                    color: const Color(0x1F6BB6E6)),
+                _softCircle(
+                    bottom: -150,
+                    right: -70,
+                    size: 320,
+                    color: const Color(0x247ED6B8)),
+                Positioned.fill(
+                  child: SafeArea(
+                    child: Align(
+                      alignment: Alignment.topCenter,
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxWidth: _size == _Size.expanded
+                              ? 1180
+                              : _size == _Size.medium
+                                  ? 720
+                                  : double.infinity,
+                        ),
+                        child: body,
+                      ),
+                    ),
                   ),
-                  child: screen,
                 ),
-              ),
+              ],
             ),
           );
-        }
-        return Scaffold(
-          backgroundColor: Colors.transparent,
-          body: DecoratedBox(
-            decoration: const BoxDecoration(gradient: kPageGrad),
-            child: SafeArea(child: screen),
-          ),
-        );
-      },
+        },
+      ),
     );
   }
 
@@ -768,7 +841,13 @@ class _ClinicAppState extends State<ClinicApp> {
     }
   }
 
-  Widget _softCircle({double? top, double? bottom, double? left, double? right, required double size, required Color color}) {
+  Widget _softCircle(
+      {double? top,
+      double? bottom,
+      double? left,
+      double? right,
+      required double size,
+      required Color color}) {
     return Positioned(
       top: top,
       bottom: bottom,
@@ -793,12 +872,14 @@ class _ClinicAppState extends State<ClinicApp> {
         shape: BoxShape.circle,
         color: Colors.white,
         boxShadow: <BoxShadow>[
-          BoxShadow(color: Color(0x446BB6E6), blurRadius: 24, offset: Offset(0, 10)),
+          BoxShadow(
+              color: Color(0x446BB6E6), blurRadius: 24, offset: Offset(0, 10)),
         ],
       ),
       child: DecoratedBox(
         decoration: const BoxDecoration(shape: BoxShape.circle, gradient: kBrandGrad),
-        child: Icon(Icons.monitor_heart_outlined, color: Colors.white, size: size * 0.5),
+        child: Icon(Icons.monitor_heart_outlined,
+            color: Colors.white, size: size * 0.5),
       ),
     );
   }
@@ -817,31 +898,44 @@ class _ClinicAppState extends State<ClinicApp> {
         ),
         child: Stack(
           children: <Widget>[
-            _softCircle(top: -70, right: -50, size: 230, color: const Color(0x337ED6B8)),
-            _softCircle(top: 120, left: -80, size: 190, color: const Color(0x266BB6E6)),
-            _softCircle(bottom: -60, left: -40, size: 220, color: const Color(0x2E7ED6B8)),
-            _softCircle(bottom: 90, right: -60, size: 160, color: const Color(0x266BB6E6)),
+            _softCircle(
+                top: -70, right: -50, size: 230, color: const Color(0x337ED6B8)),
+            _softCircle(
+                top: 120, left: -80, size: 190, color: const Color(0x266BB6E6)),
+            _softCircle(
+                bottom: -60,
+                left: -40,
+                size: 220,
+                color: const Color(0x2E7ED6B8)),
+            _softCircle(
+                bottom: 90,
+                right: -60,
+                size: 160,
+                color: const Color(0x266BB6E6)),
             Positioned.fill(
               child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 28),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: <Widget>[
-                  _brandMark(size: 112),
-                  const SizedBox(height: 26),
-                  const Text(
-                    'العيادة الذكية',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800, color: kNavy),
-                  ),
-                  const SizedBox(height: 10),
-                  const Text(
-                    'احجز موعدك بسهولة وفي لحظات',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 15, color: kMuted),
-                  ),
-                ],
-              ),
+                padding: const EdgeInsets.symmetric(horizontal: 28),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: <Widget>[
+                    _brandMark(size: 112),
+                    const SizedBox(height: 26),
+                    const Text(
+                      'العيادة الذكية',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                          fontSize: 30,
+                          fontWeight: FontWeight.w800,
+                          color: kNavy),
+                    ),
+                    const SizedBox(height: 10),
+                    const Text(
+                      'احجز موعدك بسهولة وفي لحظات',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontSize: 15, color: kMuted),
+                    ),
+                  ],
+                ),
               ),
             ),
             Positioned(
@@ -850,7 +944,8 @@ class _ClinicAppState extends State<ClinicApp> {
               bottom: 40,
               child: Center(
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 9),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 18, vertical: 9),
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(30),
@@ -858,7 +953,10 @@ class _ClinicAppState extends State<ClinicApp> {
                   ),
                   child: const Text(
                     'Demo Prototype • Supabase Connected',
-                    style: TextStyle(fontSize: 12, color: kMuted, fontWeight: FontWeight.w600),
+                    style: TextStyle(
+                        fontSize: 12,
+                        color: kMuted,
+                        fontWeight: FontWeight.w600),
                   ),
                 ),
               ),
@@ -890,7 +988,11 @@ class _ClinicAppState extends State<ClinicApp> {
           Text(
             title,
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: kNavy, height: 1.5),
+            style: const TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                color: kNavy,
+                height: 1.5),
           ),
           const SizedBox(height: 6),
           Text(
@@ -905,15 +1007,24 @@ class _ClinicAppState extends State<ClinicApp> {
 
   Widget _welcomeScreen() {
     final List<Widget> cards = <Widget>[
-      _featureCard(Icons.calendar_month_outlined, 'احجز موعدك بسهولة',
-          'احجز الموعد المناسب لك في ثوانٍ مع أطباء موثوقين', const Color(0xFFCFE7F7)),
-      _featureCard(Icons.location_on_outlined, 'ابحث عن العيادة الأقرب',
-          'اكتشف العيادات القريبة من موقعك واحصل على الاتجاهات', const Color(0xFFD9F0E4)),
-      _featureCard(Icons.notifications_active_outlined, 'تذكيرات واستشارات فورية',
-          'تذكيرات بالمواعيد واستشارات طبية عبر التطبيق', const Color(0xFFDCE3F7)),
+      _featureCard(
+          Icons.calendar_month_outlined,
+          'احجز موعدك بسهولة',
+          'احجز الموعد المناسب لك في ثوانٍ مع أطباء موثوقين',
+          const Color(0xFFCFE7F7)),
+      _featureCard(
+          Icons.location_on_outlined,
+          'ابحث عن العيادة الأقرب',
+          'اكتشف العيادات القريبة من موقعك واحصل على الاتجاهات',
+          const Color(0xFFD9F0E4)),
+      _featureCard(
+          Icons.notifications_active_outlined,
+          'تذكيرات واستشارات فورية',
+          'تذكيرات بالمواعيد واستشارات طبية عبر التطبيق',
+          const Color(0xFFDCE3F7)),
     ];
     return DecoratedBox(
-      decoration: const BoxDecoration(gradient: kPageGrad),
+      decoration: const BoxDecoration(color: Colors.transparent),
       child: Column(
         children: <Widget>[
           Padding(
@@ -923,7 +1034,8 @@ class _ClinicAppState extends State<ClinicApp> {
                 TextButton(
                   onPressed: () => _go(2),
                   style: TextButton.styleFrom(minimumSize: const Size(0, 44)),
-                  child: const Text('تخطي', style: TextStyle(color: kMuted, fontSize: 14)),
+                  child: const Text('تخطي',
+                      style: TextStyle(color: kMuted, fontSize: 14)),
                 ),
               ],
             ),
@@ -938,7 +1050,8 @@ class _ClinicAppState extends State<ClinicApp> {
                   const Text(
                     'مرحبًا بك في عيادتي',
                     textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: kNavy),
+                    style: TextStyle(
+                        fontSize: 26, fontWeight: FontWeight.w800, color: kNavy),
                   ),
                   const SizedBox(height: 8),
                   const Text(
@@ -953,7 +1066,9 @@ class _ClinicAppState extends State<ClinicApp> {
                         return Column(
                           children: <Widget>[
                             for (final Widget card in cards)
-                              Padding(padding: const EdgeInsets.only(bottom: 12), child: card),
+                              Padding(
+                                  padding: const EdgeInsets.only(bottom: 12),
+                                  child: card),
                           ],
                         );
                       }
@@ -964,7 +1079,8 @@ class _ClinicAppState extends State<ClinicApp> {
                             for (final Widget card in cards)
                               Expanded(
                                 child: Padding(
-                                  padding: const EdgeInsets.symmetric(horizontal: 5),
+                                  padding:
+                                      const EdgeInsets.symmetric(horizontal: 5),
                                   child: card,
                                 ),
                               ),
@@ -988,7 +1104,7 @@ class _ClinicAppState extends State<ClinicApp> {
 
   Widget _loginScreen() {
     return DecoratedBox(
-      decoration: const BoxDecoration(gradient: kPageGrad),
+      decoration: const BoxDecoration(color: Colors.transparent),
       child: Column(
         children: <Widget>[
           Expanded(
@@ -1002,7 +1118,8 @@ class _ClinicAppState extends State<ClinicApp> {
                   const Text(
                     'العيادة الذكية',
                     textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: kNavy),
+                    style: TextStyle(
+                        fontSize: 22, fontWeight: FontWeight.w800, color: kNavy),
                   ),
                   const SizedBox(height: 6),
                   const Text(
@@ -1014,7 +1131,8 @@ class _ClinicAppState extends State<ClinicApp> {
                   const Text(
                     'تسجيل الدخول',
                     textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: kNavy),
+                    style: TextStyle(
+                        fontSize: 24, fontWeight: FontWeight.w800, color: kNavy),
                   ),
                   const SizedBox(height: 20),
                   const _FieldLabel('رقم الهاتف'),
@@ -1044,7 +1162,10 @@ class _ClinicAppState extends State<ClinicApp> {
                       style: TextButton.styleFrom(minimumSize: const Size(0, 44)),
                       child: const Text(
                         'نسيت كلمة المرور؟',
-                        style: TextStyle(color: kMint, fontWeight: FontWeight.w700, fontSize: 13),
+                        style: TextStyle(
+                            color: kMint,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 13),
                       ),
                     ),
                   ),
@@ -1056,7 +1177,8 @@ class _ClinicAppState extends State<ClinicApp> {
                       Expanded(child: Divider(color: kLine)),
                       Padding(
                         padding: EdgeInsets.symmetric(horizontal: 10),
-                        child: Text('أو', style: TextStyle(color: kMuted, fontSize: 13)),
+                        child: Text('أو',
+                            style: TextStyle(color: kMuted, fontSize: 13)),
                       ),
                       Expanded(child: Divider(color: kLine)),
                     ],
@@ -1080,7 +1202,7 @@ class _ClinicAppState extends State<ClinicApp> {
 
   Widget _forgotScreen() {
     return DecoratedBox(
-      decoration: const BoxDecoration(gradient: kPageGrad),
+      decoration: const BoxDecoration(color: Colors.transparent),
       child: Column(
         children: <Widget>[
           _TopBar(title: 'نسيت كلمة المرور', onBack: _back),
@@ -1096,16 +1218,21 @@ class _ClinicAppState extends State<ClinicApp> {
                       height: 118,
                       decoration: const BoxDecoration(
                         shape: BoxShape.circle,
-                        gradient: LinearGradient(colors: <Color>[Color(0xFFD9F2E8), Color(0xFFCFE7F7)]),
+                        gradient: LinearGradient(colors: <Color>[
+                          Color(0xFFD9F2E8),
+                          Color(0xFFCFE7F7)
+                        ]),
                       ),
-                      child: const Icon(Icons.mark_email_unread_outlined, size: 52, color: kNavy),
+                      child: const Icon(Icons.mark_email_unread_outlined,
+                          size: 52, color: kNavy),
                     ),
                   ),
                   const SizedBox(height: 20),
                   const Text(
                     'نسيت كلمة المرور؟',
                     textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 23, fontWeight: FontWeight.w800, color: kNavy),
+                    style: TextStyle(
+                        fontSize: 23, fontWeight: FontWeight.w800, color: kNavy),
                   ),
                   const SizedBox(height: 10),
                   const Text(
@@ -1146,7 +1273,10 @@ class _ClinicAppState extends State<ClinicApp> {
                       style: TextButton.styleFrom(minimumSize: const Size(0, 44)),
                       child: const Text(
                         'العودة إلى تسجيل الدخول',
-                        style: TextStyle(color: kNavy, fontWeight: FontWeight.w700, fontSize: 13),
+                        style: TextStyle(
+                            color: kNavy,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 13),
                       ),
                     ),
                   ),
@@ -1161,7 +1291,7 @@ class _ClinicAppState extends State<ClinicApp> {
 
   Widget _otpScreen() {
     return DecoratedBox(
-      decoration: const BoxDecoration(gradient: kPageGrad),
+      decoration: const BoxDecoration(color: Colors.transparent),
       child: Column(
         children: <Widget>[
           _TopBar(title: 'التحقق من الرمز', onBack: _back),
@@ -1177,17 +1307,22 @@ class _ClinicAppState extends State<ClinicApp> {
                       height: 114,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        gradient: const LinearGradient(colors: <Color>[Color(0xFFCDEFE3), Color(0xFFCFE7F7)]),
+                        gradient: const LinearGradient(colors: <Color>[
+                          Color(0xFFCDEFE3),
+                          Color(0xFFCFE7F7)
+                        ]),
                         border: Border.all(color: Colors.white, width: 4),
                       ),
-                      child: const Icon(Icons.verified_user_outlined, size: 50, color: kNavy),
+                      child: const Icon(Icons.verified_user_outlined,
+                          size: 50, color: kNavy),
                     ),
                   ),
                   const SizedBox(height: 18),
                   const Text(
                     'أدخل رمز التحقق',
                     textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 23, fontWeight: FontWeight.w800, color: kNavy),
+                    style: TextStyle(
+                        fontSize: 23, fontWeight: FontWeight.w800, color: kNavy),
                   ),
                   const SizedBox(height: 10),
                   const Text(
@@ -1210,7 +1345,11 @@ class _ClinicAppState extends State<ClinicApp> {
                         FilteringTextInputFormatter.digitsOnly,
                         LengthLimitingTextInputFormatter(4),
                       ],
-                      style: const TextStyle(fontSize: 26, letterSpacing: 20, fontWeight: FontWeight.w800, color: kNavy),
+                      style: const TextStyle(
+                          fontSize: 26,
+                          letterSpacing: 20,
+                          fontWeight: FontWeight.w800,
+                          color: kNavy),
                       decoration: const InputDecoration(
                         border: InputBorder.none,
                         hintText: '----',
@@ -1228,7 +1367,10 @@ class _ClinicAppState extends State<ClinicApp> {
                       style: TextButton.styleFrom(minimumSize: const Size(0, 44)),
                       child: const Text(
                         'إعادة إرسال الرمز',
-                        style: TextStyle(color: kMint, fontWeight: FontWeight.w700, fontSize: 13),
+                        style: TextStyle(
+                            color: kMint,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 13),
                       ),
                     ),
                   ),
@@ -1254,113 +1396,139 @@ class _ClinicAppState extends State<ClinicApp> {
 
   Widget _homeScreen() {
     final List<Doctor> doctors = kDoctors.take(3).toList();
+    final List<Widget> tiles = <Widget>[
+      for (int i = 0; i < kSpecialties.length; i++)
+        _SpecialtyTile(
+          label: kSpecialties[i],
+          icon: _specialtyIcon(kSpecialties[i]),
+          tint: _specTint[i],
+          ink: _specInk[i],
+          selected: _specialty == kSpecialties[i],
+          onTap: () => _pickSpecialty(kSpecialties[i]),
+        ),
+    ];
     return Column(
       children: <Widget>[
         Expanded(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 18),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
-                Row(
-                  children: <Widget>[
-                    Expanded(
-                      child: Text(
-                        'مرحبًا، ${_userName.split(' ').first}',
-                        textDirection: TextDirection.rtl,
-                        style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: kNavy),
-                      ),
-                    ),
-                    IconButton(
-                      onPressed: () => _go(14),
-                      icon: const Icon(Icons.smart_toy_outlined, color: kMint),
-                      tooltip: 'مساعد العيادة الذكي',
-                    ),
-                  ],
+                Text(
+                  'مرحبًا، ${_userName.split(' ').first}',
+                  textDirection: TextDirection.rtl,
+                  style: const TextStyle(
+                      fontSize: 25, fontWeight: FontWeight.w800, color: kNavy),
                 ),
                 const SizedBox(height: 4),
                 const Text(
                   'كيف يمكننا مساعدتك اليوم؟',
                   style: TextStyle(fontSize: 13, color: kMuted),
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: 16),
                 _SearchField(
                   controller: _searchInput,
                   hint: 'ابحث عن طبيب، تخصص، أو عيادة',
                   onSubmitted: () => _go(6),
                 ),
-                const SizedBox(height: 16),
-                SizedBox(
-                  height: 78,
-                  child: ListView.separated(
-                    scrollDirection: Axis.horizontal,
-                    itemCount: kSpecialties.length,
-                    separatorBuilder: (BuildContext context, int index) => const SizedBox(width: 10),
-                    itemBuilder: (BuildContext context, int index) {
-                      final String label = kSpecialties[index];
-                      final bool selected = _specialty == label;
-                      return _SpecialtyChip(
-                        label: label,
-                        icon: _specialtyIcon(label),
-                        selected: selected,
-                        onTap: () => _pickSpecialty(label),
-                      );
-                    },
+                const SizedBox(height: 18),
+                if (_size == _Size.expanded)
+                  Row(
+                    children: <Widget>[
+                      for (int i = 0; i < tiles.length; i++)
+                        Expanded(
+                          child: Padding(
+                            padding: EdgeInsets.only(
+                                left: i == tiles.length - 1 ? 0 : 10),
+                            child: tiles[i],
+                          ),
+                        ),
+                    ],
+                  )
+                else
+                  SizedBox(
+                    height: 88,
+                    child: ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      itemCount: tiles.length,
+                      separatorBuilder: (BuildContext context, int index) =>
+                          const SizedBox(width: 10),
+                      itemBuilder: (BuildContext context, int index) =>
+                          SizedBox(width: 78, child: tiles[index]),
+                    ),
                   ),
-                ),
                 const SizedBox(height: 18),
                 Row(
                   children: <Widget>[
-                    const Text(
-                      'الأطباء المتاحون',
-                      style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: kNavy),
-                    ),
-                    const Spacer(),
-                    TextButton.icon(
-                      onPressed: () {
-                        setState(() => _onlyToday = !_onlyToday);
-                        _toast(_onlyToday ? 'يعرض الأطباء المتاحين اليوم فقط' : 'يعرض كل الأطباء');
-                      },
-                      icon: Icon(
-                        _onlyToday ? Icons.check_circle : Icons.check_circle_outline,
-                        size: 16,
-                        color: _onlyToday ? kMint : kMuted,
+                    const Expanded(
+                      child: Text(
+                        'الأطباء المتاحون',
+                        style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w800,
+                            color: kNavy),
                       ),
-                      label: Text(
-                        'متوفر اليوم فقط',
-                        style: TextStyle(fontSize: 11, color: _onlyToday ? kMint : kMuted),
+                    ),
+                    const Text('متوفر اليوم فقط',
+                        style: TextStyle(fontSize: 11.5, color: kMuted)),
+                    const SizedBox(width: 6),
+                    Transform.scale(
+                      scale: 0.8,
+                      child: Switch(
+                        value: _onlyToday,
+                        activeThumbColor: Colors.white,
+                        activeTrackColor: kCta,
+                        onChanged: (bool value) {
+                          setState(() => _onlyToday = value);
+                          _toast(value
+                              ? 'يعرض الأطباء المتاحين اليوم فقط'
+                              : 'يعرض كل الأطباء');
+                        },
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 6),
-                for (int i = 0; i < doctors.length; i++)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: _DoctorCard(
-                      doctor: doctors[i],
-                      favorite: _favorites.contains(i),
-                      onFavorite: () => _toggleFavorite(i),
-                      onTap: () => _go(7),
-                    ),
-                  ),
+                const SizedBox(height: 8),
+                _CardGrid(
+                  columns: _columns,
+                  items: <Widget>[
+                    for (int i = 0; i < doctors.length; i++)
+                      _DoctorCard(
+                        doctor: doctors[i],
+                        favorite: _favorites.contains(i),
+                        onFavorite: () => _toggleFavorite(i),
+                        onTap: () => _go(7),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 20),
+                _nextAppointmentCard(),
               ],
             ),
           ),
         ),
-        _BottomNav(
-          index: 0,
-          onSelect: (int i) {
-            if (i == 0) _replace(5);
-            if (i == 1) _go(6);
-            if (i == 2) _go(12);
-            if (i == 3) _go(15);
-            if (i == 4) _go(16);
-          },
-        ),
+        _BottomNav(index: 0, onSelect: _selectNav),
       ],
     );
   }
+
+  static const List<Color> _specTint = <Color>[
+    kTileBlue,
+    kTileMint,
+    kTileLav,
+    kTilePink,
+    kTileAmber,
+    kTileBlue,
+  ];
+  static const List<Color> _specInk = <Color>[
+    kInkBlue,
+    kInkMint,
+    kInkLav,
+    kInkPink,
+    kInkAmber,
+    kInkBlue,
+  ];
 
   IconData _specialtyIcon(String label) {
     switch (label) {
@@ -1379,13 +1547,72 @@ class _ClinicAppState extends State<ClinicApp> {
     }
   }
 
+  Widget _nextAppointmentCard() {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: cardDeco(radius: 22),
+      child: Row(
+        children: <Widget>[
+          Container(
+            width: 46,
+            height: 46,
+            decoration: BoxDecoration(
+                color: kTileMint, borderRadius: BorderRadius.circular(14)),
+            child: const Icon(Icons.event_available, color: kCta, size: 22),
+          ),
+          const SizedBox(width: 12),
+          const Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text('موعدك القادم',
+                    style: TextStyle(
+                        fontSize: 11.5,
+                        color: kMuted,
+                        fontWeight: FontWeight.w600)),
+                SizedBox(height: 3),
+                Text(
+                  'د. منى أحمد • الأربعاء، 20 نوفمبر 2024',
+                  style: TextStyle(
+                      fontSize: 14, fontWeight: FontWeight.w800, color: kNavy),
+                ),
+                SizedBox(height: 3),
+                Text('10:30 صباحًا • عيادات النور',
+                    style: TextStyle(fontSize: 11.5, color: kMuted)),
+              ],
+            ),
+          ),
+          const SizedBox(width: 10),
+          Material(
+            color: kTileBlue,
+            borderRadius: BorderRadius.circular(20),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(20),
+              onTap: () => _go(13),
+              child: Container(
+                height: 44,
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                alignment: Alignment.center,
+                child: const Text('التفاصيل',
+                    style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                        color: kNavy)),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _searchScreen() {
     final List<Doctor> list = _visibleDoctors;
     return Column(
       children: <Widget>[
         Expanded(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 18),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
@@ -1394,7 +1621,10 @@ class _ClinicAppState extends State<ClinicApp> {
                     const Expanded(
                       child: Text(
                         'بحث وتصفية',
-                        style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: kNavy),
+                        style: TextStyle(
+                            fontSize: 23,
+                            fontWeight: FontWeight.w800,
+                            color: kNavy),
                       ),
                     ),
                     IconButton(
@@ -1404,13 +1634,13 @@ class _ClinicAppState extends State<ClinicApp> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: 8),
                 _SearchField(
                   controller: _searchInput,
                   hint: 'ابحث عن طبيب، تخصص، عيادة...',
                   onSubmitted: () => _toast('دي نتائج الأطباء المتاحة للبحث'),
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: 16),
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
@@ -1418,7 +1648,9 @@ class _ClinicAppState extends State<ClinicApp> {
                     _FilterChip(
                       label: 'مسح الكل',
                       icon: Icons.delete_outline,
-                      selected: _specialty == 'الكل' && _sortMode == 'none' && !_onlyToday,
+                      selected: _specialty == 'الكل' &&
+                          _sortMode == 'none' &&
+                          !_onlyToday,
                       onTap: () => setState(() {
                         _specialty = 'الكل';
                         _sortMode = 'none';
@@ -1435,24 +1667,29 @@ class _ClinicAppState extends State<ClinicApp> {
                       label: 'الأعلى تقييمًا',
                       icon: Icons.star_border,
                       selected: _sortMode == 'rating',
-                      onTap: () => setState(() => _sortMode = _sortMode == 'rating' ? 'none' : 'rating'),
+                      onTap: () => setState(() =>
+                          _sortMode = _sortMode == 'rating' ? 'none' : 'rating'),
                     ),
                     _FilterChip(
                       label: 'الأقل سعرًا',
                       icon: Icons.sell_outlined,
                       selected: _sortMode == 'cheap',
-                      onTap: () => setState(() => _sortMode = _sortMode == 'cheap' ? 'none' : 'cheap'),
+                      onTap: () => setState(() =>
+                          _sortMode = _sortMode == 'cheap' ? 'none' : 'cheap'),
                     ),
                   ],
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 18),
                 Text(
                   _specialty == 'الكل'
                       ? '${list.length} أطباء متاحين الآن'
                       : 'أطباء $_specialty المتاحون (${list.length})',
-                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: kNavy),
+                  style: const TextStyle(
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w700,
+                      color: kNavy),
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: 12),
                 if (list.isEmpty)
                   const Padding(
                     padding: EdgeInsets.symmetric(vertical: 40),
@@ -1462,147 +1699,244 @@ class _ClinicAppState extends State<ClinicApp> {
                       style: TextStyle(fontSize: 13, color: kMuted),
                     ),
                   ),
-                for (final Doctor doctor in list)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: _ResultCard(
-                      doctor: doctor,
-                      favorite: _favorites.contains(kDoctors.indexOf(doctor)),
-                      onFavorite: () => _toggleFavorite(kDoctors.indexOf(doctor)),
-                      onTap: () => _go(7),
-                      onBook: () => _go(9),
-                    ),
-                  ),
+                _CardGrid(
+                  columns: _columns,
+                  items: <Widget>[
+                    for (final Doctor doctor in list)
+                      _ResultCard(
+                        doctor: doctor,
+                        favorite: _favorites.contains(kDoctors.indexOf(doctor)),
+                        onFavorite: () =>
+                            _toggleFavorite(kDoctors.indexOf(doctor)),
+                        onTap: () => _go(7),
+                        onBook: () => _go(9),
+                      ),
+                  ],
+                ),
               ],
             ),
           ),
         ),
-        _BottomNav(
-          index: 1,
-          onSelect: (int i) {
-            if (i == 0) _replace(5);
-            if (i == 2) _go(12);
-            if (i == 3) _go(15);
-            if (i == 4) _go(16);
-          },
-        ),
+        _BottomNav(index: -1, onSelect: _selectNav),
       ],
     );
   }
 
   Widget _doctorScreen() {
-    return DecoratedBox(
-      decoration: const BoxDecoration(color: Colors.white),
-      child: Column(
+    final bool wide = _size == _Size.expanded;
+    final Widget header = Container(
+      margin: const EdgeInsets.fromLTRB(14, 10, 14, 0),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+      decoration: BoxDecoration(
+          color: kTileBlue, borderRadius: BorderRadius.circular(22)),
+      child: Row(
         children: <Widget>[
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-            child: Row(
-              children: <Widget>[
-                IconButton(
-                  onPressed: _back,
-                  icon: const Icon(Icons.arrow_forward, color: kNavy),
-                  tooltip: 'رجوع',
-                ),
-                const Expanded(
-                  child: Text(
-                    'تفاصيل الطبيب',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: kNavy),
-                  ),
-                ),
-                IconButton(
-                  onPressed: () => _toggleFavorite(0),
-                  icon: Icon(
-                    _favorites.contains(0) ? Icons.favorite : Icons.favorite_border,
-                    color: _favorites.contains(0) ? kDanger : kMuted,
-                  ),
-                  tooltip: 'إضافة إلى المفضلة',
-                ),
-              ],
+          IconButton(
+            onPressed: _back,
+            icon: const Icon(Icons.arrow_forward, color: kNavy),
+            tooltip: 'رجوع',
+          ),
+          const Expanded(
+            child: Text(
+              'تفاصيل الطبيب',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                  fontSize: 18, fontWeight: FontWeight.w800, color: kNavy),
             ),
           ),
-          Expanded(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(18, 4, 18, 20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+          Material(
+            color: kTileMint,
+            shape: const CircleBorder(),
+            child: InkWell(
+              customBorder: const CircleBorder(),
+              onTap: () => _toggleFavorite(0),
+              child: SizedBox(
+                width: 44,
+                height: 44,
+                child: Icon(
+                  _favorites.contains(0)
+                      ? Icons.favorite
+                      : Icons.favorite_border,
+                  color: kDanger,
+                  size: 21,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+    final Widget hero = Container(
+      padding: const EdgeInsets.symmetric(vertical: 26, horizontal: 16),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          begin: Alignment.topRight,
+          end: Alignment.bottomLeft,
+          colors: <Color>[Color(0xFFD6F1E6), Color(0xFFCFE7F7)],
+        ),
+        borderRadius: BorderRadius.circular(26),
+        boxShadow: const <BoxShadow>[
+          BoxShadow(
+              color: Color(0x1A0F2E45), blurRadius: 22, offset: Offset(0, 10))
+        ],
+      ),
+      child: const Column(
+        children: <Widget>[
+          _InitialAvatar(
+              name: 'سارة الأحمد', size: 108, tint: Color(0xFFBFEDE2)),
+          SizedBox(height: 14),
+          Text(
+            'د. سارة الأحمد',
+            style: TextStyle(
+                fontSize: 22, fontWeight: FontWeight.w800, color: kNavy),
+          ),
+          SizedBox(height: 6),
+          Text(
+            'طب الأسنان • تجميل الأسنان',
+            style: TextStyle(
+                fontSize: 13,
+                color: Color(0xFF2E8C7B),
+                fontWeight: FontWeight.w600),
+          ),
+        ],
+      ),
+    );
+    final Widget stats = Container(
+      padding: const EdgeInsets.symmetric(vertical: 16),
+      decoration: cardDeco(radius: 22),
+      child: Row(
+        children: <Widget>[
+          const Expanded(
+            child: _StatBlock(
+                icon: Icons.star_rounded,
+                iconColor: kGold,
+                value: '4.5',
+                caption: 'من 5 • 120 مريض'),
+          ),
+          Container(width: 1, height: 42, color: kLine),
+          const Expanded(
+            child: _StatBlock(
+                icon: Icons.sell_outlined,
+                iconColor: kCta,
+                value: '250 ج.م',
+                caption: 'سعر الكشف'),
+          ),
+        ],
+      ),
+    );
+    final Widget about = Container(
+      padding: const EdgeInsets.all(18),
+      decoration: cardDeco(radius: 22),
+      child: const Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Text('حول الطبيب',
+              style: TextStyle(
+                  fontSize: 17, fontWeight: FontWeight.w800, color: kNavy)),
+          SizedBox(height: 10),
+          Text(
+            'طبيبة أسنان بخبرة أكثر من 8 سنوات في تجميل وزراعة الأسنان. حاصلة على البورد السعودي في طب الأسنان، '
+            'تهتم بتقديم رعاية مريحة وآمنة باستخدام أحدث التقنيات لضمان ابتسامة صحية وجميلة.',
+            style: TextStyle(fontSize: 13, color: kMuted, height: 1.9),
+          ),
+        ],
+      ),
+    );
+    final Widget reviews = Material(
+      color: kTileBlue,
+      borderRadius: BorderRadius.circular(26),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(26),
+        onTap: () => _go(8),
+        child: Container(
+          height: 52,
+          alignment: Alignment.center,
+          child: const Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: <Widget>[
+              Icon(Icons.rate_review_outlined, size: 19, color: kInkBlue),
+              SizedBox(width: 8),
+              Text('عرض التقييمات',
+                  style: TextStyle(
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w700,
+                      color: kInkBlue)),
+            ],
+          ),
+        ),
+      ),
+    );
+    final Widget cta = _GradientButton(
+        label: 'حجز الآن',
+        icon: Icons.calendar_month_outlined,
+        onPressed: () => _go(9));
+
+    if (wide) {
+      return SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(0, 0, 0, 20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            header,
+            const SizedBox(height: 16),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  Container(
-                    padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        begin: Alignment.topRight,
-                        end: Alignment.bottomLeft,
-                        colors: <Color>[Color(0xFFD6F1E6), Color(0xFFCFE7F7)],
-                      ),
-                      borderRadius: BorderRadius.circular(24),
-                    ),
-                    child: const Column(
+                  Expanded(
+                    flex: 5,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: <Widget>[
-                        _InitialAvatar(name: 'سارة الأحمد', size: 96, tint: Colors.white),
-                        SizedBox(height: 14),
-                        Text(
-                          'د. سارة الأحمد',
-                          style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800, color: kNavy),
-                        ),
-                        SizedBox(height: 6),
-                        Text(
-                          'طب الأسنان • تجميل الأسنان',
-                          style: TextStyle(fontSize: 13, color: Color(0xFF2E8C7B), fontWeight: FontWeight.w600),
-                        ),
+                        hero,
+                        const SizedBox(height: 16),
+                        about,
                       ],
                     ),
                   ),
-                  const SizedBox(height: 18),
-                  Row(
-                    children: <Widget>[
-                      const Expanded(
-                        child: _StatBlock(
-                          icon: Icons.star_rounded,
-                          iconColor: kGold,
-                          value: '4.5',
-                          caption: 'من 5 • 120 مريض',
-                        ),
-                      ),
-                      Container(width: 1, height: 42, color: kLine),
-                      const Expanded(
-                        child: _StatBlock(
-                          icon: Icons.sell_outlined,
-                          iconColor: kMint,
-                          value: '250 ج.م',
-                          caption: 'سعر الكشف',
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  const Divider(color: kLine),
-                  const SizedBox(height: 8),
-                  const Text(
-                    'حول الطبيب',
-                    style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: kNavy),
-                  ),
-                  const SizedBox(height: 10),
-                  const Text(
-                    'طبيبة أسنان بخبرة أكثر من 8 سنوات في تجميل وزراعة الأسنان. حاصلة على البورد السعودي في طب الأسنان، '
-                    'تهتم بتقديم رعاية مريحة وآمنة باستخدام أحدث التقنيات لضمان ابتسامة صحية وجميلة.',
-                    style: TextStyle(fontSize: 13, color: kMuted, height: 1.9),
-                  ),
-                  const SizedBox(height: 20),
-                  _SoftButton(
-                    label: 'عرض التقييمات',
-                    icon: Icons.rate_review_outlined,
-                    onPressed: () => _go(8),
-                  ),
-                  const SizedBox(height: 12),
-                  _GradientButton(
-                    label: 'حجز الآن',
-                    icon: Icons.calendar_month_outlined,
-                    onPressed: () => _go(9),
+                  const SizedBox(width: 18),
+                  SizedBox(
+                    width: 330,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: <Widget>[
+                        stats,
+                        const SizedBox(height: 14),
+                        reviews,
+                        const SizedBox(height: 14),
+                        cta,
+                      ],
+                    ),
                   ),
                 ],
               ),
+            ),
+          ],
+        ),
+      );
+    }
+    return SingleChildScrollView(
+      padding: const EdgeInsets.only(bottom: 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          header,
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                hero,
+                const SizedBox(height: 16),
+                stats,
+                const SizedBox(height: 16),
+                about,
+                const SizedBox(height: 16),
+                reviews,
+                const SizedBox(height: 14),
+                cta,
+              ],
             ),
           ),
         ],
@@ -1619,12 +1953,27 @@ class _ClinicAppState extends State<ClinicApp> {
       <String>['نجمة واحدة', '1', '0.01'],
     ];
     const List<List<String>> reviews = <List<String>>[
-      <String>['سارة أحمد', 'منذ 3 أيام', '4.5', 'الدكتور ممتاز جدًا وشرحه واضح، الموعد كان منظم والخدمة رائعة. أنصح به بشدة.'],
-      <String>['محمد علي', 'منذ أسبوعين', '4.0', 'تجربة جيدة والعيادة نظيفة، الانتظار كان قليل لكن أتمنى وقت أطول للاستشارة.'],
-      <String>['نورة خالد', 'منذ أسبوعين', '4.5', 'الطبيب محترف ومتعاون، أعطاني خطة علاج واضحة ومتابعة ممتازة. شكرًا.'],
+      <String>[
+        'سارة أحمد',
+        'منذ 3 أيام',
+        '4.5',
+        'الدكتور ممتاز جدًا وشرحه واضح، الموعد كان منظم والخدمة رائعة. أنصح به بشدة.'
+      ],
+      <String>[
+        'محمد علي',
+        'منذ أسبوعين',
+        '4.0',
+        'تجربة جيدة والعيادة نظيفة، الانتظار كان قليل لكن أتمنى وقت أطول للاستشارة.'
+      ],
+      <String>[
+        'نورة خالد',
+        'منذ أسبوعين',
+        '4.5',
+        'الطبيب محترف ومتعاون، أعطاني خطة علاج واضحة ومتابعة ممتازة. شكرًا.'
+      ],
     ];
     return DecoratedBox(
-      decoration: const BoxDecoration(color: Colors.white),
+      decoration: const BoxDecoration(color: Colors.transparent),
       child: Column(
         children: <Widget>[
           _TopBar(title: 'تقييمات الطبيب وآراء المرضى', onBack: _back),
@@ -1637,14 +1986,21 @@ class _ClinicAppState extends State<ClinicApp> {
                   Container(
                     padding: const EdgeInsets.symmetric(vertical: 22),
                     decoration: BoxDecoration(
-                      gradient: const LinearGradient(colors: <Color>[Color(0xFFD6F1E6), Color(0xFFCFE7F7)]),
+                      gradient: const LinearGradient(colors: <Color>[
+                        Color(0xFFD6F1E6),
+                        Color(0xFFCFE7F7)
+                      ]),
                       borderRadius: BorderRadius.circular(24),
                     ),
                     child: const Column(
                       children: <Widget>[
                         Text(
                           '4.5',
-                          style: TextStyle(fontSize: 44, fontWeight: FontWeight.w800, color: kNavy, height: 1.1),
+                          style: TextStyle(
+                              fontSize: 44,
+                              fontWeight: FontWeight.w800,
+                              color: kNavy,
+                              height: 1.1),
                         ),
                         SizedBox(height: 6),
                         _Stars(rating: 4.5, size: 20),
@@ -1659,7 +2015,8 @@ class _ClinicAppState extends State<ClinicApp> {
                   const SizedBox(height: 20),
                   const Text(
                     'توزيع التقييمات',
-                    style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: kNavy),
+                    style: TextStyle(
+                        fontSize: 17, fontWeight: FontWeight.w800, color: kNavy),
                   ),
                   const SizedBox(height: 12),
                   for (final List<String> row in distribution)
@@ -1681,7 +2038,8 @@ class _ClinicAppState extends State<ClinicApp> {
                                 value: double.parse(row[2]),
                                 minHeight: 10,
                                 backgroundColor: const Color(0xFFE4EFF5),
-                                valueColor: const AlwaysStoppedAnimation<Color>(kMintSoft),
+                                valueColor: const AlwaysStoppedAnimation<Color>(
+                                    kMintSoft),
                               ),
                             ),
                           ),
@@ -1691,7 +2049,8 @@ class _ClinicAppState extends State<ClinicApp> {
                             child: Text(
                               '${row[1]}%',
                               textAlign: TextAlign.left,
-                              style: const TextStyle(fontSize: 12, color: kMuted),
+                              style:
+                                  const TextStyle(fontSize: 12, color: kMuted),
                             ),
                           ),
                         ],
@@ -1700,7 +2059,8 @@ class _ClinicAppState extends State<ClinicApp> {
                   const SizedBox(height: 14),
                   const Text(
                     'آراء المرضى (128)',
-                    style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: kNavy),
+                    style: TextStyle(
+                        fontSize: 17, fontWeight: FontWeight.w800, color: kNavy),
                   ),
                   const SizedBox(height: 12),
                   for (final List<String> review in reviews)
@@ -1716,7 +2076,10 @@ class _ClinicAppState extends State<ClinicApp> {
                         child: Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: <Widget>[
-                            _InitialAvatar(name: review[0], size: 44, tint: const Color(0xFFCDEFE3)),
+                            _InitialAvatar(
+                                name: review[0],
+                                size: 44,
+                                tint: const Color(0xFFCDEFE3)),
                             const SizedBox(width: 12),
                             Expanded(
                               child: Column(
@@ -1727,21 +2090,30 @@ class _ClinicAppState extends State<ClinicApp> {
                                       Expanded(
                                         child: Text(
                                           review[0],
-                                          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: kNavy),
+                                          style: const TextStyle(
+                                              fontSize: 14,
+                                              fontWeight: FontWeight.w700,
+                                              color: kNavy),
                                         ),
                                       ),
-                                      _Stars(rating: double.parse(review[2]), size: 13),
+                                      _Stars(
+                                          rating: double.parse(review[2]),
+                                          size: 13),
                                     ],
                                   ),
                                   const SizedBox(height: 2),
                                   Text(
                                     review[1],
-                                    style: const TextStyle(fontSize: 11, color: kMuted),
+                                    style: const TextStyle(
+                                        fontSize: 11, color: kMuted),
                                   ),
                                   const SizedBox(height: 6),
                                   Text(
                                     review[3],
-                                    style: const TextStyle(fontSize: 12.5, color: kInk, height: 1.7),
+                                    style: const TextStyle(
+                                        fontSize: 12.5,
+                                        color: kInk,
+                                        height: 1.7),
                                   ),
                                 ],
                               ),
@@ -1766,150 +2138,195 @@ class _ClinicAppState extends State<ClinicApp> {
   }
 
   Widget _bookingScreen() {
-    return DecoratedBox(
-      decoration: const BoxDecoration(color: Colors.white),
+    final bool wide = _size == _Size.expanded;
+    final Widget doctorCard = Container(
+      padding: const EdgeInsets.all(16),
+      decoration: cardDeco(radius: 24),
+      child: const Row(
+        children: <Widget>[
+          _InitialAvatar(
+              name: 'منى أحمد', size: 66, tint: Color(0xFFBFEDE2)),
+          SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text('د. منى أحمد',
+                    style: TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w800,
+                        color: kNavy)),
+                SizedBox(height: 2),
+                Text('أخصائية طب الأطفال',
+                    style: TextStyle(fontSize: 12, color: kMuted)),
+                SizedBox(height: 8),
+                Row(
+                  children: <Widget>[
+                    Icon(Icons.sell_outlined, size: 15, color: kCta),
+                    SizedBox(width: 4),
+                    Text('350 ج.م',
+                        style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w800,
+                            color: kCta)),
+                    SizedBox(width: 6),
+                    Text('تشمل رسوم الكشف',
+                        style: TextStyle(fontSize: 10.5, color: kMuted)),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+    final Widget typeSection = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        const Text('نوع الموعد',
+            style: TextStyle(
+                fontSize: 16.5, fontWeight: FontWeight.w800, color: kNavy)),
+        const SizedBox(height: 10),
+        Row(
+          children: <Widget>[
+            Expanded(
+              child: _ChoiceBox(
+                label: 'عيادة',
+                icon: Icons.local_hospital_outlined,
+                selected: _appointmentType == 'عيادة',
+                onTap: () {
+                  setState(() => _appointmentType = 'عيادة');
+                  _toast('اختير الحجز في العيادة');
+                },
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: _ChoiceBox(
+                label: 'أونلاين',
+                icon: Icons.videocam_outlined,
+                selected: _appointmentType == 'أونلاين',
+                onTap: () {
+                  setState(() => _appointmentType = 'أونلاين');
+                  _toast('اختير الحجز أونلاين');
+                },
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+    final Widget details = Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+          color: kTileBlue, borderRadius: BorderRadius.circular(20)),
       child: Column(
+        children: <Widget>[
+          _InfoLine(
+              icon: Icons.calendar_month_outlined,
+              text: 'الأربعاء، ${_day.day} نوفمبر 2024'),
+          const SizedBox(height: 10),
+          _InfoLine(icon: Icons.schedule, text: '$_selectedTime • 30 دقيقة'),
+          const SizedBox(height: 10),
+          const _InfoLine(
+              icon: Icons.location_on_outlined,
+              text: 'عيادة القاهرة - شارع النيل، المهندسين'),
+        ],
+      ),
+    );
+    final Widget invoice = Container(
+      padding: const EdgeInsets.all(18),
+      decoration: cardDeco(radius: 22),
+      child: const Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Text('ملخص الفاتورة',
+              style: TextStyle(
+                  fontSize: 16.5, fontWeight: FontWeight.w800, color: kNavy)),
+          SizedBox(height: 12),
+          _InvoiceRow(label: 'رسوم الكشف:', value: '350 ج.م'),
+          SizedBox(height: 8),
+          _InvoiceRow(label: 'رسوم الخدمة:', value: '15 ج.م'),
+          Divider(color: kLine, height: 22),
+          _InvoiceRow(label: 'الإجمالي:', value: '365 ج.م', bold: true),
+        ],
+      ),
+    );
+    final Widget next = _GradientButton(
+        label: 'التالي', gradient: true, onPressed: () => _go(10));
+
+    if (wide) {
+      return Column(
         children: <Widget>[
           _TopBar(title: 'ملخص الحجز', onBack: _back),
           Expanded(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(18, 4, 18, 20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+              padding: const EdgeInsets.fromLTRB(14, 4, 14, 20),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  const Center(child: _TagPill('مراجعة التفاصيل قبل التأكيد')),
-                  const SizedBox(height: 14),
-                  Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: kLine),
-                      boxShadow: const <BoxShadow>[
-                        BoxShadow(color: Color(0x110F2E45), blurRadius: 18, offset: Offset(0, 8)),
-                      ],
-                    ),
-                    child: const Row(
-                      children: <Widget>[
-                        _InitialAvatar(name: 'منى أحمد', size: 64, tint: Color(0xFFCDEFE3)),
-                        SizedBox(width: 14),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: <Widget>[
-                              Text(
-                                'د. منى أحمد',
-                                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: kNavy),
-                              ),
-                              SizedBox(height: 2),
-                              Text(
-                                'أخصائية طب الأطفال',
-                                style: TextStyle(fontSize: 12, color: kMuted),
-                              ),
-                              SizedBox(height: 8),
-                              Row(
-                                children: <Widget>[
-                                  Icon(Icons.sell_outlined, size: 15, color: kMint),
-                                  SizedBox(width: 4),
-                                  Text(
-                                    '350 ج.م',
-                                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: kMint),
-                                  ),
-                                  SizedBox(width: 6),
-                                  Text(
-                                    'تشمل رسوم الكشف',
-                                    style: TextStyle(fontSize: 10.5, color: kMuted),
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  const Text(
-                    'نوع الموعد',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: kNavy),
-                  ),
-                  const SizedBox(height: 10),
-                  Row(
-                    children: <Widget>[
-                      Expanded(
-                        child: _ChoiceBox(
-                          label: 'عيادة',
-                          icon: Icons.local_hospital_outlined,
-                          selected: _appointmentType == 'عيادة',
-                          onTap: () {
-                            setState(() => _appointmentType = 'عيادة');
-                            _toast('اختير الحجز في العيادة');
-                          },
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: _ChoiceBox(
-                          label: 'أونلاين',
-                          icon: Icons.videocam_outlined,
-                          selected: _appointmentType == 'أونلاين',
-                          onTap: () {
-                            setState(() => _appointmentType = 'أونلاين');
-                            _toast('اختير الحجز أونلاين');
-                          },
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 20),
-                  const Text(
-                    'تفاصيل الموعد',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: kNavy),
-                  ),
-                  const SizedBox(height: 10),
-                  Container(
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFE4F0F7),
-                      borderRadius: BorderRadius.circular(18),
-                    ),
+                  Expanded(
+                    flex: 5,
                     child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: <Widget>[
-                        _InfoLine(
-                          icon: Icons.calendar_month_outlined,
-                          text: 'الأربعاء، ${_day.day} نوفمبر 2024',
-                        ),
-                        const SizedBox(height: 10),
-                        _InfoLine(icon: Icons.schedule, text: '$_selectedTime • 30 دقيقة'),
-                        const SizedBox(height: 10),
-                        const _InfoLine(
-                          icon: Icons.location_on_outlined,
-                          text: 'عيادة القاهرة - شارع النيل، المهندسين',
-                        ),
+                        const Center(
+                            child: _TagPill('مراجعة التفاصيل قبل التأكيد')),
+                        const SizedBox(height: 16),
+                        doctorCard,
+                        const SizedBox(height: 18),
+                        typeSection,
+                        const SizedBox(height: 18),
+                        details,
                       ],
                     ),
                   ),
-                  const SizedBox(height: 20),
-                  const Text(
-                    'ملخص الفاتورة',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: kNavy),
+                  const SizedBox(width: 18),
+                  SizedBox(
+                    width: 330,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: <Widget>[
+                        invoice,
+                        const SizedBox(height: 14),
+                        next,
+                      ],
+                    ),
                   ),
-                  const SizedBox(height: 10),
-                  const _InvoiceRow(label: 'رسوم الكشف:', value: '350 ج.م'),
-                  const SizedBox(height: 8),
-                  const _InvoiceRow(label: 'رسوم الخدمة:', value: '15 ج.م'),
-                  const Divider(color: kLine, height: 22),
-                  const _InvoiceRow(label: 'الإجمالي:', value: '365 ج.م', bold: true),
                 ],
               ),
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(18, 0, 18, 16),
-            child: _GradientButton(label: 'التالي', onPressed: () => _go(10)),
-          ),
         ],
-      ),
+      );
+    }
+    return Column(
+      children: <Widget>[
+        _TopBar(title: 'ملخص الحجز', onBack: _back),
+        Expanded(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                const Center(child: _TagPill('مراجعة التفاصيل قبل التأكيد')),
+                const SizedBox(height: 16),
+                doctorCard,
+                const SizedBox(height: 18),
+                typeSection,
+                const SizedBox(height: 18),
+                details,
+                const SizedBox(height: 18),
+                invoice,
+              ],
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+          child: next,
+        ),
+      ],
     );
   }
 
@@ -1921,11 +2338,13 @@ class _ClinicAppState extends State<ClinicApp> {
       cells.add(const SizedBox());
     }
     for (int day = 1; day <= daysInMonth; day++) {
-      final bool selected = _day.year == _month.year && _day.month == _month.month && _day.day == day;
+      final bool selected =
+          _day.year == _month.year && _day.month == _month.month && _day.day == day;
       cells.add(
         GestureDetector(
           behavior: HitTestBehavior.opaque,
-          onTap: () => setState(() => _day = DateTime(_month.year, _month.month, day)),
+          onTap: () =>
+              setState(() => _day = DateTime(_month.year, _month.month, day)),
           child: Container(
             margin: const EdgeInsets.all(2),
             height: 40,
@@ -1956,16 +2375,21 @@ class _ClinicAppState extends State<ClinicApp> {
     }
     const List<String> weekdays = <String>['ح', 'ن', 'ث', 'ر', 'خ', 'ج', 'س'];
     return DecoratedBox(
-      decoration: const BoxDecoration(color: Colors.white),
+      decoration: const BoxDecoration(color: Colors.transparent),
       child: Column(
         children: <Widget>[
-          const Center(child: Padding(padding: EdgeInsets.only(top: 10), child: _TagPill('حدد يوم ووقت مناسب لك'))),
+          _TopBar(title: 'التقويم', onBack: _back),
+          const Center(
+              child: Padding(
+                  padding: EdgeInsets.only(top: 2),
+                  child: _TagPill('حدد يوم ووقت مناسب لك'))),
           const Padding(
             padding: EdgeInsets.fromLTRB(18, 10, 18, 4),
             child: Text(
               'التقويم',
               textAlign: TextAlign.right,
-              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: kNavy),
+              style: TextStyle(
+                  fontSize: 20, fontWeight: FontWeight.w800, color: kNavy),
             ),
           ),
           Expanded(
@@ -1981,7 +2405,10 @@ class _ClinicAppState extends State<ClinicApp> {
                       borderRadius: BorderRadius.circular(22),
                       border: Border.all(color: kLine),
                       boxShadow: const <BoxShadow>[
-                        BoxShadow(color: Color(0x110F2E45), blurRadius: 20, offset: Offset(0, 8)),
+                        BoxShadow(
+                            color: Color(0x110F2E45),
+                            blurRadius: 20,
+                            offset: Offset(0, 8)),
                       ],
                     ),
                     child: Column(
@@ -1989,20 +2416,27 @@ class _ClinicAppState extends State<ClinicApp> {
                         Row(
                           children: <Widget>[
                             IconButton(
-                              onPressed: () => setState(() => _month = DateTime(_month.year, _month.month - 1, 1)),
-                              icon: const Icon(Icons.chevron_right, color: kNavy),
+                              onPressed: () => setState(() => _month =
+                                  DateTime(_month.year, _month.month - 1, 1)),
+                              icon:
+                                  const Icon(Icons.chevron_right, color: kNavy),
                               tooltip: 'الشهر السابق',
                             ),
                             Expanded(
                               child: Text(
                                 '${_monthName(_month.month)} ${_month.year}',
                                 textAlign: TextAlign.center,
-                                style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: kNavy),
+                                style: const TextStyle(
+                                    fontSize: 17,
+                                    fontWeight: FontWeight.w800,
+                                    color: kNavy),
                               ),
                             ),
                             IconButton(
-                              onPressed: () => setState(() => _month = DateTime(_month.year, _month.month + 1, 1)),
-                              icon: const Icon(Icons.chevron_left, color: kNavy),
+                              onPressed: () => setState(() => _month =
+                                  DateTime(_month.year, _month.month + 1, 1)),
+                              icon:
+                                  const Icon(Icons.chevron_left, color: kNavy),
                               tooltip: 'الشهر التالي',
                             ),
                           ],
@@ -2014,7 +2448,10 @@ class _ClinicAppState extends State<ClinicApp> {
                                 child: Center(
                                   child: Text(
                                     w,
-                                    style: const TextStyle(fontSize: 12, color: kMuted, fontWeight: FontWeight.w700),
+                                    style: const TextStyle(
+                                        fontSize: 12,
+                                        color: kMuted,
+                                        fontWeight: FontWeight.w700),
                                   ),
                                 ),
                               ),
@@ -2029,19 +2466,24 @@ class _ClinicAppState extends State<ClinicApp> {
                   const Text(
                     'المواعيد المتاحة',
                     textAlign: TextAlign.right,
-                    style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: kNavy),
+                    style: TextStyle(
+                        fontSize: 17, fontWeight: FontWeight.w800, color: kNavy),
                   ),
                   const SizedBox(height: 8),
                   Center(
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 7),
                       decoration: BoxDecoration(
                         color: const Color(0xFFE4F0F7),
                         borderRadius: BorderRadius.circular(20),
                       ),
                       child: Text(
                         '${_weekdayName(_day)}، ${_day.day} ${_monthName(_day.month)} ${_day.year}',
-                        style: const TextStyle(fontSize: 12, color: kNavy, fontWeight: FontWeight.w700),
+                        style: const TextStyle(
+                            fontSize: 12,
+                            color: kNavy,
+                            fontWeight: FontWeight.w700),
                       ),
                     ),
                   ),
@@ -2064,17 +2506,24 @@ class _ClinicAppState extends State<ClinicApp> {
                           child: Container(
                             alignment: Alignment.center,
                             decoration: BoxDecoration(
-                              gradient: _selectedTime == slot ? kBrandGrad : null,
-                              color: _selectedTime == slot ? null : Colors.white,
+                              gradient:
+                                  _selectedTime == slot ? kBrandGrad : null,
+                              color:
+                                  _selectedTime == slot ? null : Colors.white,
                               borderRadius: BorderRadius.circular(16),
-                              border: Border.all(color: _selectedTime == slot ? Colors.transparent : kLine),
+                              border: Border.all(
+                                  color: _selectedTime == slot
+                                      ? Colors.transparent
+                                      : kLine),
                             ),
                             child: Text(
                               slot,
                               style: TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w700,
-                                color: _selectedTime == slot ? Colors.white : kNavy,
+                                color: _selectedTime == slot
+                                    ? Colors.white
+                                    : kNavy,
                               ),
                             ),
                           ),
@@ -2094,15 +2543,31 @@ class _ClinicAppState extends State<ClinicApp> {
 
   String _monthName(int month) {
     const List<String> names = <String>[
-      'يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
-      'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر',
+      'يناير',
+      'فبراير',
+      'مارس',
+      'أبريل',
+      'مايو',
+      'يونيو',
+      'يوليو',
+      'أغسطس',
+      'سبتمبر',
+      'أكتوبر',
+      'نوفمبر',
+      'ديسمبر',
     ];
     return names[(month - 1) % 12];
   }
 
   String _weekdayName(DateTime date) {
     const List<String> names = <String>[
-      'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت', 'الأحد',
+      'الاثنين',
+      'الثلاثاء',
+      'الأربعاء',
+      'الخميس',
+      'الجمعة',
+      'السبت',
+      'الأحد',
     ];
     return names[(date.weekday - 1) % 7];
   }
@@ -2115,289 +2580,322 @@ class _ClinicAppState extends State<ClinicApp> {
       'إنستا باي': 'الدفع عبر تطبيق إنستا باي',
       'بطاقة بنكية': 'Visa / Mastercard / ميزة',
     };
-    const Map<String, IconData> icons = <String, IconData>{
-      'نقدي': Icons.payments_outlined,
-      'فودافون كاش': Icons.phone_android,
-      'فوري': Icons.storefront_outlined,
-      'إنستا باي': Icons.account_balance_wallet_outlined,
-      'بطاقة بنكية': Icons.credit_card,
-    };
-    return DecoratedBox(
-      decoration: const BoxDecoration(color: Colors.white),
-      child: Column(
+    final bool wide = _size == _Size.expanded;
+    final List<Widget> rows = <Widget>[
+      for (final String method in kPayMethods)
+        GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () {
+            setState(() => _payment = method);
+            _toast('طريقة الدفع: $method');
+          },
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 150),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+            decoration: BoxDecoration(
+              color: _payment == method ? kCta : Colors.white,
+              borderRadius: BorderRadius.circular(20),
+              boxShadow: const <BoxShadow>[
+                BoxShadow(
+                    color: Color(0x140F2E45),
+                    blurRadius: 18,
+                    offset: Offset(0, 8)),
+              ],
+            ),
+            child: Row(
+              children: <Widget>[
+                _PayBadge(method: method),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        method,
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
+                          color: _payment == method ? Colors.white : kNavy,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        captions[method] ?? '',
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: _payment == method
+                              ? const Color(0xE6FFFFFF)
+                              : kMuted,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Icon(
+                  _payment == method
+                      ? Icons.check_circle
+                      : Icons.radio_button_unchecked,
+                  color: _payment == method ? Colors.white : kLine,
+                  size: 22,
+                ),
+              ],
+            ),
+          ),
+        ),
+    ];
+    final Widget summary = Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+          color: kTileBlue, borderRadius: BorderRadius.circular(20)),
+      child: const Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: Text('المبلغ الإجمالي:',
+                    style: TextStyle(
+                        fontSize: 14,
+                        color: kNavy,
+                        fontWeight: FontWeight.w700)),
+              ),
+              Text('365 ج.م',
+                  style: TextStyle(
+                      fontSize: 19, fontWeight: FontWeight.w800, color: kCta)),
+            ],
+          ),
+          SizedBox(height: 8),
+          Row(
+            children: <Widget>[
+              Icon(Icons.verified_user_outlined, size: 14, color: kMuted),
+              SizedBox(width: 5),
+              Text('جميع المدفوعات آمنة ومشفرة',
+                  style: TextStyle(fontSize: 11, color: kMuted)),
+            ],
+          ),
+        ],
+      ),
+    );
+    final Widget confirm = _GradientButton(
+      label: 'تأكيد الحجز',
+      icon: Icons.check,
+      gradient: true,
+      onPressed: _confirmBooking,
+    );
+
+    if (wide) {
+      return Column(
         children: <Widget>[
           _TopBar(title: 'طرق الدفع', onBack: _back),
           Expanded(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(18, 4, 18, 18),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+              padding: const EdgeInsets.fromLTRB(14, 4, 14, 20),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  const Center(child: _TagPill('اختر طريقة الدفع المناسبة لك')),
-                  const SizedBox(height: 14),
-                  for (final String method in kPayMethods)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
-                      child: GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onTap: () {
-                          setState(() => _payment = method);
-                          _toast('طريقة الدفع: $method');
-                        },
-                        child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 150),
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-                          decoration: BoxDecoration(
-                            gradient: _payment == method ? kBrandGrad : null,
-                            color: _payment == method ? null : Colors.white,
-                            borderRadius: BorderRadius.circular(18),
-                            border: Border.all(color: _payment == method ? Colors.transparent : kLine),
-                          ),
-                          child: Row(
-                            children: <Widget>[
-                              Icon(
-                                _payment == method ? Icons.check_circle : Icons.radio_button_unchecked,
-                                color: _payment == method ? Colors.white : kLine,
-                                size: 22,
-                              ),
-                              const SizedBox(width: 12),
-                              Icon(
-                                icons[method] ?? Icons.payments_outlined,
-                                color: _payment == method ? Colors.white : kNavy,
-                                size: 24,
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: <Widget>[
-                                    Text(
-                                      method,
-                                      style: TextStyle(
-                                        fontSize: 15,
-                                        fontWeight: FontWeight.w800,
-                                        color: _payment == method ? Colors.white : kNavy,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      captions[method] ?? '',
-                                      style: TextStyle(
-                                        fontSize: 11,
-                                        color: _payment == method ? const Color(0xE6FFFFFF) : kMuted,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  const SizedBox(height: 10),
-                  const Text(
-                    'ملخص الدفع',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: kNavy),
-                  ),
-                  const SizedBox(height: 10),
-                  Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFE4F0F7),
-                      borderRadius: BorderRadius.circular(18),
-                    ),
-                    child: const Row(
+                  Expanded(
+                    flex: 5,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: <Widget>[
-                        Expanded(
-                          child: Text(
-                            'المبلغ الإجمالي:',
-                            style: TextStyle(fontSize: 14, color: kNavy, fontWeight: FontWeight.w700),
-                          ),
-                        ),
-                        Text(
-                          '365 ج.م',
-                          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: kMint),
-                        ),
+                        const Center(
+                            child: _TagPill('اختر طريقة الدفع المناسبة لك')),
+                        const SizedBox(height: 16),
+                        _CardGrid(columns: 2, items: rows),
                       ],
                     ),
                   ),
-                  const SizedBox(height: 8),
-                  const Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: <Widget>[
-                      Icon(Icons.verified_user_outlined, size: 14, color: kMuted),
-                      SizedBox(width: 5),
-                      Text(
-                        'جميع المدفوعات آمنة ومشفرة',
-                        style: TextStyle(fontSize: 11, color: kMuted),
-                      ),
-                    ],
+                  const SizedBox(width: 18),
+                  SizedBox(
+                    width: 330,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: <Widget>[
+                        summary,
+                        const SizedBox(height: 14),
+                        confirm,
+                      ],
+                    ),
                   ),
                 ],
               ),
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(18, 0, 18, 16),
-            child: _GradientButton(
-              label: 'تأكيد الحجز',
-              icon: Icons.check,
-              onPressed: _confirmBooking,
+        ],
+      );
+    }
+    return Column(
+      children: <Widget>[
+        _TopBar(title: 'طرق الدفع', onBack: _back),
+        Expanded(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                const Center(child: _TagPill('اختر طريقة الدفع المناسبة لك')),
+                const SizedBox(height: 16),
+                _CardGrid(columns: 1, items: rows),
+                const SizedBox(height: 14),
+                summary,
+              ],
             ),
           ),
-        ],
-      ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+          child: confirm,
+        ),
+      ],
     );
   }
 
   Widget _appointmentsScreen() {
-    final List<Appointment> list = _appointments;
-    return DecoratedBox(
-      decoration: const BoxDecoration(gradient: kPageGrad),
-      child: Column(
-        children: <Widget>[
-          Padding(
-            padding: const EdgeInsets.fromLTRB(14, 8, 14, 0),
-            child: Row(
-              children: <Widget>[
-                IconButton(
+    final List<Widget> cards = <Widget>[
+      for (int index = 0; index < _appointments.length; index++)
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: cardDeco(radius: 24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Row(
+                children: <Widget>[
+                  _InitialAvatar(
+                      name: _appointments[index].doctor,
+                      size: 56,
+                      tint: const Color(0xFFBFEDE2)),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text(
+                          _appointments[index].doctor,
+                          style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w800,
+                              color: kNavy),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(_appointments[index].specialty,
+                            style: const TextStyle(fontSize: 12, color: kMuted)),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: <Widget>[
+                  const Icon(Icons.calendar_month_outlined,
+                      size: 15, color: kMuted),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      '${_appointments[index].date} • ${_appointments[index].time}',
+                      style: const TextStyle(fontSize: 12, color: kInk),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Align(
+                alignment: Alignment.centerRight,
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  decoration: BoxDecoration(
+                    color: _appointments[index].tone == kMint
+                        ? kTileMint
+                        : _appointments[index].tone == kGold
+                            ? kTileAmber
+                            : const Color(0xFFE8EEF3),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Text(
+                    _appointments[index].status,
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: _appointments[index].tone == kMint
+                          ? kInkMint
+                          : _appointments[index].tone == kGold
+                              ? kInkAmber
+                              : kMuted,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: <Widget>[
+                  Expanded(
+                      child: _SmallButton(
+                          label: 'تفاصيل',
+                          color: kNavy,
+                          onPressed: () => _go(13))),
+                  const SizedBox(width: 8),
+                  Expanded(
+                      child: _SmallButton(
+                          label: 'إعادة جدولة',
+                          color: kInkBlue,
+                          onPressed: () => _go(10))),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _SmallButton(
+                      label: 'إلغاء',
+                      color: kDanger,
+                      onPressed: _appointments[index].status == 'ملغي'
+                          ? null
+                          : () => _cancelAppointment(index),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+    ];
+    return Column(
+      children: <Widget>[
+        Padding(
+          padding: const EdgeInsets.fromLTRB(14, 14, 14, 0),
+          child: Row(
+            children: <Widget>[
+              IconButton(
                   onPressed: _back,
                   icon: const Icon(Icons.arrow_forward, color: kNavy),
-                  tooltip: 'رجوع',
+                  tooltip: 'رجوع'),
+              const Expanded(
+                child: Text(
+                  'مواعيدي',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                      fontSize: 22, fontWeight: FontWeight.w800, color: kNavy),
                 ),
-                const Expanded(
-                  child: Text(
-                    'مواعيدي',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800, color: kNavy),
-                  ),
-                ),
-                const SizedBox(width: 48),
-              ],
-            ),
+              ),
+              const SizedBox(width: 48),
+            ],
           ),
-          const Center(child: _TagPill('إدارة جميع مواعيدك بسهولة')),
-          const SizedBox(height: 12),
-          Expanded(
-            child: list.isEmpty
-                ? const Center(child: Text('لا توجد مواعيد بعد', style: TextStyle(color: kMuted)))
-                : ListView.builder(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 18),
-                    itemCount: list.length,
-                    itemBuilder: (BuildContext context, int index) {
-                      final Appointment appt = list[index];
-                      return Padding(
-                        padding: const EdgeInsets.only(bottom: 12),
-                        child: Container(
-                          padding: const EdgeInsets.all(14),
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(20),
-                            border: Border.all(color: kLine),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: <Widget>[
-                              Row(
-                                children: <Widget>[
-                                  _InitialAvatar(name: appt.doctor, size: 56, tint: const Color(0xFFCDEFE3)),
-                                  const SizedBox(width: 12),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: <Widget>[
-                                        Text(
-                                          appt.doctor,
-                                          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: kNavy),
-                                        ),
-                                        const SizedBox(height: 2),
-                                        Text(
-                                          appt.specialty,
-                                          style: const TextStyle(fontSize: 12, color: kMuted),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 10),
-                              Row(
-                                children: <Widget>[
-                                  const Icon(Icons.calendar_month_outlined, size: 15, color: kMuted),
-                                  const SizedBox(width: 6),
-                                  Expanded(
-                                    child: Text(
-                                      '${appt.date} • ${appt.time}',
-                                      style: const TextStyle(fontSize: 12, color: kInk),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 10),
-                              Align(
-                                alignment: Alignment.centerRight,
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                                  decoration: BoxDecoration(
-                                    color: appt.tone == kMint
-                                        ? const Color(0xFFDFF4EC)
-                                        : appt.tone == kGold
-                                            ? const Color(0xFFFBEFD5)
-                                            : const Color(0xFFE8EEF3),
-                                    borderRadius: BorderRadius.circular(14),
-                                  ),
-                                  child: Text(
-                                    appt.status,
-                                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: appt.tone),
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(height: 10),
-                              Row(
-                                children: <Widget>[
-                                  Expanded(
-                                    child: _SmallButton(
-                                      label: 'تفاصيل',
-                                      color: kNavy,
-                                      onPressed: () => _go(13),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Expanded(
-                                    child: _SmallButton(
-                                      label: 'إعادة جدولة',
-                                      color: kBlue,
-                                      onPressed: () => _go(10),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Expanded(
-                                    child: _SmallButton(
-                                      label: 'إلغاء',
-                                      color: kDanger,
-                                      onPressed: appt.status == 'ملغي'
-                                          ? null
-                                          : () => _cancelAppointment(index),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ),
-                        ),
-                      );
-                    },
-                  ),
+        ),
+        const SizedBox(height: 4),
+        const Center(child: _TagPill('إدارة جميع مواعيدك بسهولة')),
+        const SizedBox(height: 14),
+        Expanded(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 18),
+            child: _CardGrid(columns: _columns, items: cards),
           ),
-        ],
-      ),
+        ),
+        _BottomNav(index: 1, onSelect: _selectNav),
+      ],
     );
   }
 
   Widget _appointmentDetailScreen() {
     return DecoratedBox(
-      decoration: const BoxDecoration(color: Colors.white),
+      decoration: const BoxDecoration(color: Colors.transparent),
       child: Column(
         children: <Widget>[
           _TopBar(title: 'تفاصيل الموعد', onBack: _back),
@@ -2410,12 +2908,16 @@ class _ClinicAppState extends State<ClinicApp> {
                   Container(
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
-                      gradient: const LinearGradient(colors: <Color>[Color(0xFFD6F1E6), Color(0xFFDCEFF9)]),
+                      gradient: const LinearGradient(colors: <Color>[
+                        Color(0xFFD6F1E6),
+                        Color(0xFFDCEFF9)
+                      ]),
                       borderRadius: BorderRadius.circular(18),
                     ),
                     child: const Row(
                       children: <Widget>[
-                        _InitialAvatar(name: 'سارة العلي', size: 58, tint: Colors.white),
+                        _InitialAvatar(
+                            name: 'سارة العلي', size: 58, tint: Colors.white),
                         SizedBox(width: 12),
                         Expanded(
                           child: Column(
@@ -2423,7 +2925,10 @@ class _ClinicAppState extends State<ClinicApp> {
                             children: <Widget>[
                               Text(
                                 'د. سارة العلي',
-                                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: kNavy),
+                                style: TextStyle(
+                                    fontSize: 17,
+                                    fontWeight: FontWeight.w800,
+                                    color: kNavy),
                               ),
                               SizedBox(height: 3),
                               Text(
@@ -2439,23 +2944,41 @@ class _ClinicAppState extends State<ClinicApp> {
                   const SizedBox(height: 20),
                   const Text(
                     'معلومات الموعد',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: kNavy),
+                    style: TextStyle(
+                        fontSize: 16, fontWeight: FontWeight.w800, color: kNavy),
                   ),
                   const SizedBox(height: 10),
-                  const _DetailTile(icon: Icons.calendar_month_outlined, label: 'التاريخ', value: 'الثلاثاء، 12 أغسطس 2025'),
+                  const _DetailTile(
+                      icon: Icons.calendar_month_outlined,
+                      label: 'التاريخ',
+                      value: 'الثلاثاء، 12 أغسطس 2025'),
                   const SizedBox(height: 8),
-                  const _DetailTile(icon: Icons.schedule, label: 'الوقت', value: '04:30 مساءً • 30 دقيقة'),
+                  const _DetailTile(
+                      icon: Icons.schedule,
+                      label: 'الوقت',
+                      value: '04:30 مساءً • 30 دقيقة'),
                   const SizedBox(height: 8),
-                  const _DetailTile(icon: Icons.location_on_outlined, label: 'المكان', value: 'عيادة الريان - الطابق الثاني، غرفة 205'),
+                  const _DetailTile(
+                      icon: Icons.location_on_outlined,
+                      label: 'المكان',
+                      value: 'عيادة الريان - الطابق الثاني، غرفة 205'),
                   const SizedBox(height: 20),
                   const Text(
                     'الدفع والحالة',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: kNavy),
+                    style: TextStyle(
+                        fontSize: 16, fontWeight: FontWeight.w800, color: kNavy),
                   ),
                   const SizedBox(height: 10),
-                  const _DetailTile(icon: Icons.credit_card, label: 'طريقة الدفع', value: 'دفع عند الزيارة'),
+                  const _DetailTile(
+                      icon: Icons.credit_card,
+                      label: 'طريقة الدفع',
+                      value: 'دفع عند الزيارة'),
                   const SizedBox(height: 8),
-                  const _DetailTile(icon: Icons.check_circle_outline, label: 'الحالة', value: 'مؤكد', highlight: true),
+                  const _DetailTile(
+                      icon: Icons.check_circle_outline,
+                      label: 'الحالة',
+                      value: 'مؤكد',
+                      highlight: true),
                 ],
               ),
             ),
@@ -2496,7 +3019,8 @@ class _ClinicAppState extends State<ClinicApp> {
         title: const Text(
           'هل أنت متأكد أنك تريد إلغاء الموعد؟',
           textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: kNavy),
+          style: TextStyle(
+              fontSize: 16, fontWeight: FontWeight.w800, color: kNavy),
         ),
         content: const Text(
           'سيتم إلغاء موعدك مع د. سارة العلي المقرر يوم الثلاثاء 12 أغسطس في 04:30 مساءً. '
@@ -2511,7 +3035,8 @@ class _ClinicAppState extends State<ClinicApp> {
             child: const Text('لا، الاحتفاظ'),
           ),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: kDanger, foregroundColor: Colors.white),
+            style: ElevatedButton.styleFrom(
+                backgroundColor: kDanger, foregroundColor: Colors.white),
             onPressed: () => Navigator.pop(dialogContext, true),
             child: const Text('نعم، إلغاء'),
           ),
@@ -2527,161 +3052,276 @@ class _ClinicAppState extends State<ClinicApp> {
   }
 
   Widget _assistantScreen() {
-    return DecoratedBox(
-      decoration: const BoxDecoration(gradient: kPageGrad),
-      child: Column(
-        children: <Widget>[
-          Padding(
-            padding: const EdgeInsets.fromLTRB(14, 10, 14, 0),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: kLine),
+    final Widget body = Column(
+      children: <Widget>[
+        Container(
+          margin: const EdgeInsets.fromLTRB(14, 14, 14, 0),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+                colors: <Color>[Color(0xFFD3F1E6), Color(0xFFD8E9FB)]),
+            borderRadius: BorderRadius.circular(24),
+            boxShadow: const <BoxShadow>[
+              BoxShadow(
+                  color: Color(0x140F2E45),
+                  blurRadius: 18,
+                  offset: Offset(0, 8))
+            ],
+          ),
+          child: Row(
+            children: <Widget>[
+              IconButton(
+                onPressed: () => _replace(5),
+                icon: const Icon(Icons.arrow_forward, color: kNavy, size: 20),
+                tooltip: 'العودة للرئيسية',
               ),
-              child: Row(
-                children: <Widget>[
-                  IconButton(
-                    onPressed: () => _replace(5),
-                    icon: const Icon(Icons.arrow_forward, color: kNavy, size: 20),
-                    tooltip: 'العودة للرئيسية',
-                  ),
-                  Container(
-                    width: 44,
-                    height: 44,
-                    decoration: const BoxDecoration(shape: BoxShape.circle, gradient: kBrandGrad),
-                    child: const Icon(Icons.smart_toy_outlined, color: Colors.white, size: 24),
-                  ),
-                  const SizedBox(width: 10),
-                  const Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+              Container(
+                width: 48,
+                height: 48,
+                decoration: const BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Colors.white,
+                  boxShadow: <BoxShadow>[
+                    BoxShadow(
+                        color: Color(0x1A0F2E45),
+                        blurRadius: 10,
+                        offset: Offset(0, 4))
+                  ],
+                ),
+                child: const Icon(Icons.smart_toy_outlined,
+                    color: kInkMint, size: 26),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    const Text(
+                      'مساعد العيادة الذكي',
+                      style: TextStyle(
+                          fontSize: 15.5,
+                          fontWeight: FontWeight.w800,
+                          color: kNavy),
+                    ),
+                    const SizedBox(height: 3),
+                    Row(
                       children: <Widget>[
-                        Text(
-                          'مساعد العيادة الذكي',
-                          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: kNavy),
+                        Container(
+                          width: 7,
+                          height: 7,
+                          decoration: const BoxDecoration(
+                              color: kCta, shape: BoxShape.circle),
                         ),
-                        SizedBox(height: 2),
-                        Text(
-                          'متصل الآن • يجيب من بيانات العيادة فقط',
-                          style: TextStyle(fontSize: 10.5, color: kMuted),
+                        const SizedBox(width: 5),
+                        const Expanded(
+                          child: Text(
+                            'متصل الآن • يجيب من بيانات العيادة فقط',
+                            style: TextStyle(fontSize: 10.5, color: kMuted),
+                          ),
                         ),
                       ],
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
+            ],
           ),
-          Expanded(
-            child: ListView.builder(
-              controller: _chatScroll,
-              padding: const EdgeInsets.fromLTRB(14, 14, 14, 8),
-              itemCount: _chat.length,
-              itemBuilder: (BuildContext context, int index) {
-                final ChatMsg msg = _chat[index];
-                return Align(
-                  alignment: msg.fromBot ? Alignment.centerRight : Alignment.centerLeft,
-                  child: Container(
-                    margin: const EdgeInsets.only(bottom: 10),
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-                    constraints: const BoxConstraints(maxWidth: 300),
-                    decoration: BoxDecoration(
-                      color: msg.fromBot ? const Color(0xFFE3F5EC) : const Color(0xFFCFE4F7),
-                      borderRadius: BorderRadius.only(
-                        topLeft: const Radius.circular(16),
-                        topRight: const Radius.circular(16),
-                        bottomLeft: Radius.circular(msg.fromBot ? 16 : 4),
-                        bottomRight: Radius.circular(msg.fromBot ? 4 : 16),
-                      ),
-                    ),
-                    child: Text(
-                      msg.text,
-                      style: const TextStyle(fontSize: 13, color: kNavy, height: 1.7),
+        ),
+        Expanded(
+          child: ListView.builder(
+            controller: _chatScroll,
+            padding: const EdgeInsets.fromLTRB(14, 16, 14, 10),
+            itemCount: _chat.length,
+            itemBuilder: (BuildContext context, int index) {
+              final ChatMsg msg = _chat[index];
+              return Align(
+                alignment:
+                    msg.fromBot ? Alignment.centerRight : Alignment.centerLeft,
+                child: Container(
+                  margin: const EdgeInsets.only(bottom: 12),
+                  padding: const EdgeInsets.fromLTRB(14, 11, 14, 8),
+                  constraints: const BoxConstraints(maxWidth: 320),
+                  decoration: BoxDecoration(
+                    color: msg.fromBot ? kTileMint : kTileBlue,
+                    borderRadius: BorderRadius.only(
+                      topLeft: const Radius.circular(18),
+                      topRight: const Radius.circular(18),
+                      bottomLeft: Radius.circular(msg.fromBot ? 18 : 5),
+                      bottomRight: Radius.circular(msg.fromBot ? 5 : 18),
                     ),
                   ),
-                );
-              },
-            ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: <Widget>[
+                      Text(
+                        msg.text,
+                        style: const TextStyle(
+                            fontSize: 13, color: kNavy, height: 1.75),
+                      ),
+                      const SizedBox(height: 4),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: <Widget>[
+                          Text(msg.time,
+                              style:
+                                  const TextStyle(fontSize: 9.5, color: kMuted)),
+                          if (msg.fromBot) ...<Widget>[
+                            const SizedBox(width: 4),
+                            const Icon(Icons.done_all,
+                                size: 12, color: kInkMint),
+                          ],
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
           ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14),
-            child: Row(
-              children: <Widget>[
-                Expanded(
-                  child: _SoftButton(
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          child: Row(
+            children: <Widget>[
+              Expanded(
+                child: _GradientButton(
                     label: 'حجز موعد',
                     icon: Icons.calendar_month_outlined,
-                    onPressed: () => _go(9),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: _SoftButton(
+                    onPressed: () => _go(9)),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _SoftButton(
                     label: 'جداول الأطباء',
                     icon: Icons.list_alt,
-                    onPressed: () => _go(6),
-                  ),
-                ),
-              ],
-            ),
+                    onPressed: () => _go(6)),
+              ),
+            ],
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
-            child: Row(
-              children: <Widget>[
-                Expanded(
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(24),
-                      border: Border.all(color: kLine),
-                    ),
-                    child: TextField(
-                      controller: _chatInput,
-                      textInputAction: TextInputAction.send,
-                      onSubmitted: (String value) => _sendChat(),
-                      style: const TextStyle(fontSize: 13, color: kNavy),
-                      decoration: const InputDecoration(
-                        hintText: 'اكتب رسالتك...',
-                        hintStyle: TextStyle(fontSize: 13, color: kMuted),
-                        border: InputBorder.none,
-                        contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+          child: Row(
+            children: <Widget>[
+              Expanded(
+                child: Container(
+                  decoration: cardDeco(radius: 26),
+                  child: Row(
+                    children: <Widget>[
+                      const Padding(
+                        padding: EdgeInsets.only(right: 12, left: 4),
+                        child: Icon(Icons.mic_none, size: 20, color: kMuted),
                       ),
-                    ),
+                      Expanded(
+                        child: TextField(
+                          controller: _chatInput,
+                          textInputAction: TextInputAction.send,
+                          onSubmitted: (String value) => _sendChat(),
+                          style: const TextStyle(fontSize: 13, color: kNavy),
+                          decoration: const InputDecoration(
+                            hintText: 'اكتب رسالتك...',
+                            hintStyle: TextStyle(fontSize: 13, color: kMuted),
+                            border: InputBorder.none,
+                            contentPadding: EdgeInsets.symmetric(
+                                horizontal: 8, vertical: 15),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                const SizedBox(width: 8),
-                SizedBox(
-                  width: 50,
-                  height: 50,
-                  child: ElevatedButton(
-                    onPressed: _sendChat,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: kMint,
-                      foregroundColor: Colors.white,
-                      padding: EdgeInsets.zero,
-                      shape: const CircleBorder(),
-                    ),
-                    child: const Icon(Icons.send, size: 20),
+              ),
+              const SizedBox(width: 8),
+              SizedBox(
+                width: 52,
+                height: 52,
+                child: ElevatedButton(
+                  onPressed: _sendChat,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: kCta,
+                    foregroundColor: Colors.white,
+                    padding: EdgeInsets.zero,
+                    elevation: 0,
+                    shape: const CircleBorder(),
                   ),
+                  child: const Icon(Icons.send, size: 20),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
-        ],
+        ),
+      ],
+    );
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 900),
+        child: body,
       ),
     );
   }
 
   Widget _favoritesScreen() {
     final List<int> saved = _favorites.toList()..sort();
+    final List<Widget> cards = <Widget>[
+      for (final int i in saved)
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: cardDeco(radius: 24),
+          child: Row(
+            children: <Widget>[
+              _InitialAvatar(
+                  name: kDoctors[i].name, size: 58, tint: kDoctors[i].tint),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      kDoctors[i].name,
+                      style: const TextStyle(
+                          fontSize: 15.5,
+                          fontWeight: FontWeight.w800,
+                          color: kNavy),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(kDoctors[i].specialty,
+                        style: const TextStyle(fontSize: 12, color: kMuted)),
+                    const SizedBox(height: 6),
+                    Row(
+                      children: <Widget>[
+                        const Icon(Icons.star_rounded, size: 15, color: kGold),
+                        const SizedBox(width: 3),
+                        Text(
+                          '${kDoctors[i].rating} (${kDoctors[i].reviews})',
+                          style: const TextStyle(fontSize: 12, color: kInk),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              Material(
+                color: kTilePink,
+                borderRadius: BorderRadius.circular(14),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(14),
+                  onTap: () => _toggleFavorite(i),
+                  child: const SizedBox(
+                    width: 44,
+                    height: 44,
+                    child: Icon(Icons.favorite, color: kDanger, size: 20),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+    ];
     return Column(
       children: <Widget>[
         Expanded(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 18),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
@@ -2690,21 +3330,21 @@ class _ClinicAppState extends State<ClinicApp> {
                     const Expanded(
                       child: Text(
                         'المفضلة',
-                        style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: kNavy),
+                        style: TextStyle(
+                            fontSize: 25,
+                            fontWeight: FontWeight.w800,
+                            color: kNavy),
                       ),
                     ),
                     IconButton(
-                      onPressed: _back,
-                      icon: const Icon(Icons.chevron_left, color: kNavy),
-                      tooltip: 'رجوع',
-                    ),
+                        onPressed: _back,
+                        icon: const Icon(Icons.chevron_left, color: kNavy),
+                        tooltip: 'رجوع'),
                   ],
                 ),
-                Text(
-                  '${saved.length} أطباء محفوظون',
-                  style: const TextStyle(fontSize: 13, color: kMuted),
-                ),
-                const SizedBox(height: 14),
+                Text('${saved.length} أطباء محفوظون',
+                    style: const TextStyle(fontSize: 13, color: kMuted)),
+                const SizedBox(height: 16),
                 if (saved.isEmpty)
                   const Padding(
                     padding: EdgeInsets.symmetric(vertical: 40),
@@ -2714,76 +3354,19 @@ class _ClinicAppState extends State<ClinicApp> {
                       style: TextStyle(fontSize: 13, color: kMuted),
                     ),
                   ),
-                for (final int i in saved)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: Container(
-                      padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(color: kLine),
-                      ),
-                      child: Row(
-                        children: <Widget>[
-                          _InitialAvatar(name: kDoctors[i].name, size: 58, tint: kDoctors[i].tint),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: <Widget>[
-                                Text(
-                                  kDoctors[i].name,
-                                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: kNavy),
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  kDoctors[i].specialty,
-                                  style: const TextStyle(fontSize: 12, color: kMuted),
-                                ),
-                                const SizedBox(height: 6),
-                                Row(
-                                  children: <Widget>[
-                                    const Icon(Icons.star_rounded, size: 15, color: kGold),
-                                    const SizedBox(width: 3),
-                                    Text(
-                                      '${kDoctors[i].rating} (${kDoctors[i].reviews})',
-                                      style: const TextStyle(fontSize: 12, color: kInk),
-                                    ),
-                                  ],
-                                ),
-                              ],
-                            ),
-                          ),
-                          IconButton(
-                            onPressed: () => _toggleFavorite(i),
-                            icon: const Icon(Icons.favorite, color: kDanger),
-                            tooltip: 'إزالة من المفضلة',
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
+                _CardGrid(columns: _columns, items: cards),
               ],
             ),
           ),
         ),
-        _BottomNav(
-          index: 3,
-          onSelect: (int i) {
-            if (i == 0) _replace(5);
-            if (i == 1) _go(6);
-            if (i == 2) _go(12);
-            if (i == 4) _go(16);
-          },
-        ),
+        _BottomNav(index: 3, onSelect: _selectNav),
       ],
     );
   }
 
   Widget _profileScreen() {
     return DecoratedBox(
-      decoration: const BoxDecoration(gradient: kPageGrad),
+      decoration: const BoxDecoration(color: Colors.transparent),
       child: Column(
         children: <Widget>[
           _TopBar(title: 'الملف الشخصي', onBack: _back),
@@ -2794,36 +3377,47 @@ class _ClinicAppState extends State<ClinicApp> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
                   Container(
-                    padding: const EdgeInsets.symmetric(vertical: 22, horizontal: 16),
+                    padding: const EdgeInsets.symmetric(
+                        vertical: 22, horizontal: 16),
                     decoration: BoxDecoration(
-                      gradient: const LinearGradient(colors: <Color>[Color(0xFFD6F1E6), Color(0xFFCFE7F7)]),
+                      gradient: const LinearGradient(colors: <Color>[
+                        Color(0xFFD6F1E6),
+                        Color(0xFFCFE7F7)
+                      ]),
                       borderRadius: BorderRadius.circular(24),
                     ),
                     child: Column(
                       children: <Widget>[
-                        _InitialAvatar(name: _userName, size: 92, tint: Colors.white),
+                        _InitialAvatar(
+                            name: _userName, size: 92, tint: Colors.white),
                         const SizedBox(height: 12),
                         Text(
                           _userName,
-                          style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: kNavy),
+                          style: const TextStyle(
+                              fontSize: 20,
+                              fontWeight: FontWeight.w800,
+                              color: kNavy),
                         ),
                         const SizedBox(height: 4),
                         Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: <Widget>[
-                            const Icon(Icons.phone_outlined, size: 14, color: kMuted),
+                            const Icon(Icons.phone_outlined,
+                                size: 14, color: kMuted),
                             const SizedBox(width: 5),
                             Text(
                               _userPhone,
                               textDirection: TextDirection.ltr,
-                              style: const TextStyle(fontSize: 12, color: kMuted),
+                              style:
+                                  const TextStyle(fontSize: 12, color: kMuted),
                             ),
                           ],
                         ),
                         const SizedBox(height: 14),
                         OutlinedButton.icon(
                           onPressed: () async {
-                            final String? value = await _askText('تعديل الاسم', initial: _userName, hint: 'الاسم الكامل');
+                            final String? value = await _askText('تعديل الاسم',
+                                initial: _userName, hint: 'الاسم الكامل');
                             if (value != null && value.isNotEmpty) {
                               setState(() => _userName = value);
                             }
@@ -2834,9 +3428,11 @@ class _ClinicAppState extends State<ClinicApp> {
                             backgroundColor: Colors.white,
                             side: const BorderSide(color: Colors.white),
                             minimumSize: const Size(0, 44),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+                            shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(24)),
                           ),
-                          label: const Text('تعديل الملف الشخصي', style: TextStyle(fontWeight: FontWeight.w700)),
+                          label: const Text('تعديل الملف الشخصي',
+                              style: TextStyle(fontWeight: FontWeight.w700)),
                         ),
                       ],
                     ),
@@ -2860,6 +3456,11 @@ class _ClinicAppState extends State<ClinicApp> {
                           label: 'عرض جميع الإشعارات',
                           badge: '3',
                           onTap: () => _toast('تم فتح الإشعارات'),
+                        ),
+                        _SettingsRow(
+                          icon: Icons.favorite_border,
+                          label: 'الأطباء المفضلون',
+                          onTap: () => _go(15),
                         ),
                         _SettingsRow(
                           icon: Icons.lock_outline,
@@ -2902,152 +3503,158 @@ class _ClinicAppState extends State<ClinicApp> {
   }
 
   Widget _medicalScreen() {
-    return DecoratedBox(
-      decoration: const BoxDecoration(color: Colors.white),
-      child: Column(
-        children: <Widget>[
-          _TopBar(title: 'الملف الطبي', onBack: _back),
-          const Center(child: _TagPill('معلوماتك الطبية بأمان')),
-          const SizedBox(height: 12),
-          Expanded(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 18),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+    final List<Widget> cards = <Widget>[
+      for (int i = 0; i < _records.length; i++)
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: cardDeco(radius: 22),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Row(
                 children: <Widget>[
                   Container(
-                    padding: const EdgeInsets.all(14),
+                    width: 42,
+                    height: 42,
                     decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: kLine),
+                      color: _records[i].tint,
+                      borderRadius: BorderRadius.circular(14),
                     ),
-                    child: Row(
-                      children: <Widget>[
-                        _InitialAvatar(name: _userName, size: 56, tint: const Color(0xFFCDEFE3)),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: <Widget>[
-                              Text(
-                                _userName,
-                                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: kNavy),
-                              ),
-                              const SizedBox(height: 3),
-                              const Text(
-                                'ID: 1245789 • آخر تحديث: 10 أكتوبر 2024',
-                                style: TextStyle(fontSize: 11, color: kMuted),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
+                    child: const Icon(Icons.favorite_border,
+                        size: 20, color: kNavy),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      _records[i].title,
+                      style: const TextStyle(
+                          fontSize: 15.5,
+                          fontWeight: FontWeight.w800,
+                          color: kNavy),
                     ),
                   ),
-                  const SizedBox(height: 12),
-                  OutlinedButton.icon(
-                    onPressed: _addRecord,
-                    icon: const Icon(Icons.add, size: 18),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: kMint,
-                      minimumSize: const Size(0, 50),
-                      side: const BorderSide(color: kMintSoft),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                    ),
-                    label: const Text('إضافة معلومة طبية', style: TextStyle(fontWeight: FontWeight.w700)),
+                  IconButton(
+                    onPressed: () async {
+                      final String? value = await _askText(
+                          'تعديل المعلومة الطبية',
+                          hint: 'اكتب التفاصيل');
+                      if (value != null && value.isNotEmpty) {
+                        setState(() {
+                          _records[i] = MedRecord(
+                            title: _records[i].title,
+                            value: value,
+                            note: 'تم التعديل الآن',
+                            tint: _records[i].tint,
+                          );
+                        });
+                        _toast('تم تعديل المعلومة');
+                      }
+                    },
+                    icon: const Icon(Icons.edit_outlined,
+                        size: 18, color: kMuted),
+                    tooltip: 'تعديل',
                   ),
-                  const SizedBox(height: 16),
-                  for (int i = 0; i < _records.length; i++)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: Container(
-                        padding: const EdgeInsets.all(14),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFF7FBFD),
-                          borderRadius: BorderRadius.circular(18),
-                          border: Border.all(color: kLine),
-                        ),
+                  IconButton(
+                    onPressed: () {
+                      setState(() => _records.removeAt(i));
+                      _toast('تم حذف المعلومة الطبية');
+                    },
+                    icon: const Icon(Icons.delete_outline,
+                        size: 18, color: kDanger),
+                    tooltip: 'حذف',
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(_records[i].value,
+                  style: const TextStyle(
+                      fontSize: 13, color: kInk, height: 1.7)),
+              const SizedBox(height: 4),
+              Text(_records[i].note,
+                  style: const TextStyle(fontSize: 11, color: kMuted)),
+            ],
+          ),
+        ),
+    ];
+    return Column(
+      children: <Widget>[
+        _TopBar(title: 'الملف الطبي', onBack: _back),
+        const Center(child: _TagPill('معلوماتك الطبية بأمان')),
+        const SizedBox(height: 14),
+        Expanded(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: cardDeco(radius: 22),
+                  child: Row(
+                    children: <Widget>[
+                      _InitialAvatar(
+                          name: _userName,
+                          size: 58,
+                          tint: const Color(0xFFBFEDE2)),
+                      const SizedBox(width: 12),
+                      Expanded(
                         child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: <Widget>[
-                            Row(
-                              children: <Widget>[
-                                Container(
-                                  width: 40,
-                                  height: 40,
-                                  decoration: BoxDecoration(color: _records[i].tint, shape: BoxShape.circle),
-                                  child: const Icon(Icons.favorite_border, size: 20, color: kNavy),
-                                ),
-                                const SizedBox(width: 10),
-                                Expanded(
-                                  child: Text(
-                                    _records[i].title,
-                                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: kNavy),
-                                  ),
-                                ),
-                                IconButton(
-                                  onPressed: () async {
-                                    final String? value = await _askText('تعديل المعلومة الطبية', hint: 'اكتب التفاصيل');
-                                    if (value != null && value.isNotEmpty) {
-                                      setState(() {
-                                        _records[i] = MedRecord(
-                                          title: _records[i].title,
-                                          value: value,
-                                          note: 'تم التعديل الآن',
-                                          tint: _records[i].tint,
-                                        );
-                                      });
-                                      _toast('تم تعديل المعلومة');
-                                    }
-                                  },
-                                  icon: const Icon(Icons.edit_outlined, size: 18, color: kMuted),
-                                  tooltip: 'تعديل',
-                                ),
-                                IconButton(
-                                  onPressed: () {
-                                    setState(() => _records.removeAt(i));
-                                    _toast('تم حذف المعلومة الطبية');
-                                  },
-                                  icon: const Icon(Icons.delete_outline, size: 18, color: kDanger),
-                                  tooltip: 'حذف',
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 6),
                             Text(
-                              _records[i].value,
-                              style: const TextStyle(fontSize: 13, color: kInk, height: 1.7),
+                              _userName,
+                              style: const TextStyle(
+                                  fontSize: 15.5,
+                                  fontWeight: FontWeight.w800,
+                                  color: kNavy),
                             ),
-                            const SizedBox(height: 4),
-                            Text(
-                              _records[i].note,
-                              style: const TextStyle(fontSize: 11, color: kMuted),
+                            const SizedBox(height: 3),
+                            const Text(
+                              'ID: 1245789 • آخر تحديث: 10 أكتوبر 2024',
+                              style: TextStyle(fontSize: 11, color: kMuted),
                             ),
                           ],
                         ),
                       ),
-                    ),
-                ],
-              ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+                OutlinedButton.icon(
+                  onPressed: _addRecord,
+                  icon: const Icon(Icons.add, size: 18),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: kInkMint,
+                    backgroundColor: Colors.white,
+                    minimumSize: const Size(0, 52),
+                    side: const BorderSide(color: kMintSoft),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16)),
+                  ),
+                  label: const Text('إضافة معلومة طبية',
+                      style: TextStyle(fontWeight: FontWeight.w700)),
+                ),
+                const SizedBox(height: 14),
+                _CardGrid(columns: _columns, items: cards),
+              ],
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-            child: _GradientButton(
-              label: 'حفظ ملفي الطبي',
-              icon: Icons.check_circle_outline,
-              onPressed: () => _toast('تم حفظ ملفك الطبي'),
-            ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+          child: _GradientButton(
+            label: 'حفظ ملفي الطبي',
+            icon: Icons.check_circle_outline,
+            onPressed: () => _toast('تم حفظ ملفك الطبي'),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
   Widget _locationScreen() {
     return DecoratedBox(
-      decoration: const BoxDecoration(color: Colors.white),
+      decoration: const BoxDecoration(color: Colors.transparent),
       child: Column(
         children: <Widget>[
           _TopBar(title: 'موقع العيادة', onBack: _back),
@@ -3058,7 +3665,8 @@ class _ClinicAppState extends State<ClinicApp> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
                   Container(
-                    padding: const EdgeInsets.symmetric(vertical: 22, horizontal: 16),
+                    padding: const EdgeInsets.symmetric(
+                        vertical: 22, horizontal: 16),
                     decoration: BoxDecoration(
                       color: const Color(0xFFF6FBFD),
                       borderRadius: BorderRadius.circular(22),
@@ -3069,24 +3677,33 @@ class _ClinicAppState extends State<ClinicApp> {
                         Container(
                           width: 92,
                           height: 92,
-                          decoration: const BoxDecoration(shape: BoxShape.circle, gradient: kBrandGrad),
-                          child: const Icon(Icons.local_hospital_outlined, size: 42, color: Colors.white),
+                          decoration: const BoxDecoration(
+                              shape: BoxShape.circle, gradient: kBrandGrad),
+                          child: const Icon(Icons.local_hospital_outlined,
+                              size: 42, color: Colors.white),
                         ),
                         const SizedBox(height: 14),
                         const Text(
                           'عيادة الرعاية الذكية',
-                          style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: kNavy),
+                          style: TextStyle(
+                              fontSize: 19,
+                              fontWeight: FontWeight.w800,
+                              color: kNavy),
                         ),
                         const SizedBox(height: 10),
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 14, vertical: 7),
                           decoration: BoxDecoration(
                             color: const Color(0xFFDFF2EC),
                             borderRadius: BorderRadius.circular(20),
                           ),
                           child: const Text(
                             'طب عام • طب الأسنان • الأطفال',
-                            style: TextStyle(fontSize: 11.5, color: Color(0xFF2E8C7B), fontWeight: FontWeight.w600),
+                            style: TextStyle(
+                                fontSize: 11.5,
+                                color: Color(0xFF2E8C7B),
+                                fontWeight: FontWeight.w600),
                           ),
                         ),
                       ],
@@ -3125,7 +3742,8 @@ class _ClinicAppState extends State<ClinicApp> {
                   _GradientButton(
                     label: 'فتح الخريطة',
                     icon: Icons.map_outlined,
-                    onPressed: () => _toast('موقع العيادة: حي المروج، شارع الملك فهد'),
+                    onPressed: () =>
+                        _toast('موقع العيادة: حي المروج، شارع الملك فهد'),
                   ),
                   const SizedBox(height: 10),
                   Row(
@@ -3134,7 +3752,8 @@ class _ClinicAppState extends State<ClinicApp> {
                         child: _SoftButton(
                           label: 'واتساب',
                           icon: Icons.chat_bubble_outline,
-                          onPressed: () => _toast('رقم واتساب العيادة: +966 11 234 5678'),
+                          onPressed: () =>
+                              _toast('رقم واتساب العيادة: +966 11 234 5678'),
                         ),
                       ),
                       const SizedBox(width: 10),
@@ -3142,7 +3761,8 @@ class _ClinicAppState extends State<ClinicApp> {
                         child: _SoftButton(
                           label: 'الاتصال بالعيادة',
                           icon: Icons.call_outlined,
-                          onPressed: () => _toast('رقم العيادة: +966 11 234 5678'),
+                          onPressed: () =>
+                              _toast('رقم العيادة: +966 11 234 5678'),
                         ),
                       ),
                     ],
@@ -3164,7 +3784,7 @@ class _ClinicAppState extends State<ClinicApp> {
 
   Widget _supportScreen() {
     return DecoratedBox(
-      decoration: const BoxDecoration(gradient: kPageGrad),
+      decoration: const BoxDecoration(color: Colors.transparent),
       child: Column(
         children: <Widget>[
           _TopBar(title: 'الدعم - تواصل مع العيادة', onBack: _back),
@@ -3186,9 +3806,13 @@ class _ClinicAppState extends State<ClinicApp> {
                       height: 130,
                       decoration: const BoxDecoration(
                         shape: BoxShape.circle,
-                        gradient: LinearGradient(colors: <Color>[Color(0xFFD9F2E8), Color(0xFFCFE7F7)]),
+                        gradient: LinearGradient(colors: <Color>[
+                          Color(0xFFD9F2E8),
+                          Color(0xFFCFE7F7)
+                        ]),
                       ),
-                      child: const Icon(Icons.support_agent, size: 62, color: kNavy),
+                      child: const Icon(Icons.support_agent,
+                          size: 62, color: kNavy),
                     ),
                   ),
                   const SizedBox(height: 22),
@@ -3204,7 +3828,10 @@ class _ClinicAppState extends State<ClinicApp> {
                       children: <Widget>[
                         const Text(
                           'اكتب مشكلتك',
-                          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: kNavy),
+                          style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w800,
+                              color: kNavy),
                         ),
                         const SizedBox(height: 10),
                         TextField(
@@ -3214,7 +3841,8 @@ class _ClinicAppState extends State<ClinicApp> {
                           style: const TextStyle(fontSize: 13, color: kNavy),
                           decoration: InputDecoration(
                             hintText: 'اكتب مشكلتك هنا...',
-                            hintStyle: const TextStyle(fontSize: 12, color: kMuted),
+                            hintStyle:
+                                const TextStyle(fontSize: 12, color: kMuted),
                             filled: true,
                             fillColor: kField,
                             border: OutlineInputBorder(
@@ -3236,7 +3864,8 @@ class _ClinicAppState extends State<ClinicApp> {
                   const Text(
                     'أو تواصل معنا مباشرة',
                     textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: kNavy),
+                    style: TextStyle(
+                        fontSize: 13, fontWeight: FontWeight.w700, color: kNavy),
                   ),
                   const SizedBox(height: 10),
                   Row(
@@ -3245,7 +3874,8 @@ class _ClinicAppState extends State<ClinicApp> {
                         child: _SoftButton(
                           label: 'واتساب',
                           icon: Icons.chat_bubble_outline,
-                          onPressed: () => _toast('رقم واتساب العيادة: +966 11 234 5678'),
+                          onPressed: () =>
+                              _toast('رقم واتساب العيادة: +966 11 234 5678'),
                         ),
                       ),
                       const SizedBox(width: 10),
@@ -3253,7 +3883,8 @@ class _ClinicAppState extends State<ClinicApp> {
                         child: _SoftButton(
                           label: 'اتصل بنا',
                           icon: Icons.call_outlined,
-                          onPressed: () => _toast('رقم العيادة: +966 11 234 5678'),
+                          onPressed: () =>
+                              _toast('رقم العيادة: +966 11 234 5678'),
                         ),
                       ),
                     ],
@@ -3274,34 +3905,50 @@ class _ClinicAppState extends State<ClinicApp> {
   }
 }
 
+BoxDecoration cardDeco({double radius = 24, Color color = Colors.white}) {
+  return BoxDecoration(
+    color: color,
+    borderRadius: BorderRadius.circular(radius),
+    boxShadow: const <BoxShadow>[
+      BoxShadow(color: Color(0x140F2E45), blurRadius: 20, offset: Offset(0, 8)),
+    ],
+  );
+}
+
 class _GradientButton extends StatelessWidget {
   const _GradientButton({
     required this.label,
     required this.onPressed,
     this.icon,
     this.danger = false,
+    this.gradient = false,
   });
 
   final String label;
   final VoidCallback onPressed;
   final IconData? icon;
   final bool danger;
+  final bool gradient;
 
   @override
   Widget build(BuildContext context) {
+    final List<Color> colors = danger
+        ? const <Color>[Color(0xFFE0607A), Color(0xFFD6455D)]
+        : gradient
+            ? const <Color>[Color(0xFF00B389), Color(0xFF3FA9C9)]
+            : const <Color>[kCta, kCtaDark];
     return SizedBox(
-      height: 54,
+      height: 56,
       child: DecoratedBox(
         decoration: BoxDecoration(
-          gradient: danger
-              ? const LinearGradient(colors: <Color>[Color(0xFFE0607A), Color(0xFFD6455D)])
-              : kBrandGrad,
+          gradient: LinearGradient(colors: colors),
           borderRadius: BorderRadius.circular(18),
           boxShadow: <BoxShadow>[
             BoxShadow(
-              color: danger ? const Color(0x33D6455D) : const Color(0x3335B294),
-              blurRadius: 16,
-              offset: const Offset(0, 8),
+              color:
+                  danger ? const Color(0x33D6455D) : const Color(0x3D00A87E),
+              blurRadius: 18,
+              offset: const Offset(0, 9),
             ),
           ],
         ),
@@ -3321,10 +3968,9 @@ class _GradientButton extends StatelessWidget {
                   Text(
                     label,
                     style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w800,
-                      color: Colors.white,
-                    ),
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                        color: Colors.white),
                   ),
                 ],
               ),
@@ -3353,7 +3999,8 @@ class _SoftButton extends StatelessWidget {
           foregroundColor: kNavy,
           backgroundColor: Colors.white,
           side: const BorderSide(color: kMintSoft),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -3366,7 +4013,8 @@ class _SoftButton extends StatelessWidget {
               child: Text(
                 label,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: kNavy),
+                style: const TextStyle(
+                    fontSize: 14, fontWeight: FontWeight.w700, color: kNavy),
               ),
             ),
           ],
@@ -3394,7 +4042,8 @@ class _SmallButton extends StatelessWidget {
           disabledForegroundColor: kLine,
           side: BorderSide(color: onPressed == null ? kLine : color),
           padding: const EdgeInsets.symmetric(horizontal: 6),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         ),
         child: Text(
           label,
@@ -3417,7 +4066,8 @@ class _FieldLabel extends StatelessWidget {
     return Text(
       text,
       textAlign: TextAlign.right,
-      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: kNavy),
+      style: const TextStyle(
+          fontSize: 13, fontWeight: FontWeight.w700, color: kNavy),
     );
   }
 }
@@ -3458,7 +4108,8 @@ class _RoundedField extends StatelessWidget {
           hintText: hint,
           hintStyle: const TextStyle(fontSize: 13, color: kMuted),
           border: InputBorder.none,
-          contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
+          contentPadding:
+              const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
           suffixIcon: icon == null ? null : Icon(icon, size: 20, color: kMint),
         ),
       ),
@@ -3467,7 +4118,8 @@ class _RoundedField extends StatelessWidget {
 }
 
 class _SearchField extends StatelessWidget {
-  const _SearchField({required this.controller, required this.hint, this.onSubmitted});
+  const _SearchField(
+      {required this.controller, required this.hint, this.onSubmitted});
 
   final TextEditingController controller;
   final String hint;
@@ -3490,7 +4142,8 @@ class _SearchField extends StatelessWidget {
           hintText: hint,
           hintStyle: const TextStyle(fontSize: 12.5, color: kMuted),
           border: InputBorder.none,
-          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+          contentPadding:
+              const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
           prefixIcon: IconButton(
             onPressed: onSubmitted,
             icon: const Icon(Icons.search, color: kMuted, size: 20),
@@ -3502,16 +4155,20 @@ class _SearchField extends StatelessWidget {
   }
 }
 
-class _SpecialtyChip extends StatelessWidget {
-  const _SpecialtyChip({
+class _SpecialtyTile extends StatelessWidget {
+  const _SpecialtyTile({
     required this.label,
     required this.icon,
+    required this.tint,
+    required this.ink,
     required this.selected,
     required this.onTap,
   });
 
   final String label;
   final IconData icon;
+  final Color tint;
+  final Color ink;
   final bool selected;
   final VoidCallback onTap;
 
@@ -3521,25 +4178,30 @@ class _SpecialtyChip extends StatelessWidget {
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
       child: Container(
-        width: 72,
-        padding: const EdgeInsets.symmetric(vertical: 8),
+        height: 84,
         decoration: BoxDecoration(
-          gradient: selected ? kBrandGrad : null,
-          color: selected ? null : const Color(0xFFEFF8F6),
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: selected ? Colors.transparent : const Color(0xFFD8EDEA)),
+          color: selected ? kCta : tint,
+          borderRadius: BorderRadius.circular(20),
+          boxShadow: selected
+              ? const <BoxShadow>[
+                  BoxShadow(
+                      color: Color(0x3D00A87E),
+                      blurRadius: 14,
+                      offset: Offset(0, 6))
+                ]
+              : null,
         ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: <Widget>[
-            Icon(icon, size: 22, color: selected ? Colors.white : kNavy),
-            const SizedBox(height: 5),
+            Icon(icon, size: 24, color: selected ? Colors.white : ink),
+            const SizedBox(height: 7),
             Text(
               label,
               style: TextStyle(
-                fontSize: 11,
+                fontSize: 11.5,
                 fontWeight: FontWeight.w700,
-                color: selected ? Colors.white : kNavy,
+                color: selected ? Colors.white : ink,
               ),
             ),
           ],
@@ -3572,7 +4234,8 @@ class _FilterChip extends StatelessWidget {
         decoration: BoxDecoration(
           color: selected ? kMint : Colors.white,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: selected ? kMint : const Color(0xFFCFE7EC)),
+          border:
+              Border.all(color: selected ? kMint : const Color(0xFFCFE7EC)),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -3595,7 +4258,8 @@ class _FilterChip extends StatelessWidget {
 }
 
 class _InitialAvatar extends StatelessWidget {
-  const _InitialAvatar({required this.name, required this.size, required this.tint});
+  const _InitialAvatar(
+      {required this.name, required this.size, required this.tint});
 
   final String name;
   final double size;
@@ -3612,12 +4276,16 @@ class _InitialAvatar extends StatelessWidget {
       decoration: BoxDecoration(
         color: tint,
         shape: BoxShape.circle,
-        border: Border.all(color: Colors.white, width: 2),
+        border: Border.all(color: Colors.white, width: size * 0.06),
+        boxShadow: const <BoxShadow>[
+          BoxShadow(
+              color: Color(0x1A0F2E45), blurRadius: 12, offset: Offset(0, 4)),
+        ],
       ),
       child: Text(
         initial,
         style: TextStyle(
-          fontSize: size * 0.42,
+          fontSize: size * 0.40,
           fontWeight: FontWeight.w800,
           color: kNavy,
         ),
@@ -3669,19 +4337,17 @@ class _DoctorCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: Colors.white,
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: BorderRadius.circular(24),
       child: InkWell(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(24),
         onTap: onTap,
         child: Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: kLine),
-          ),
+          padding: const EdgeInsets.all(16),
+          decoration: cardDeco(),
           child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              _InitialAvatar(name: doctor.name, size: 58, tint: doctor.tint),
+              _InitialAvatar(name: doctor.name, size: 62, tint: doctor.tint),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -3689,19 +4355,33 @@ class _DoctorCard extends StatelessWidget {
                   children: <Widget>[
                     Text(
                       doctor.name,
-                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: kNavy),
+                      style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                          color: kNavy),
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      '${doctor.specialty} • ${doctor.clinic.split(' • ').first}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 11.5, color: kMuted),
-                    ),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 3),
                     Row(
                       children: <Widget>[
-                        _Stars(rating: double.parse(doctor.rating), size: 14),
+                        const Icon(Icons.location_on_outlined,
+                            size: 13, color: kMuted),
+                        const SizedBox(width: 3),
+                        Expanded(
+                          child: Text(
+                            '${doctor.specialty} • ${doctor.clinic.split(' • ').first}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style:
+                                const TextStyle(fontSize: 11.5, color: kMuted),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 7),
+                    Row(
+                      children: <Widget>[
+                        _Stars(
+                            rating: double.parse(doctor.rating), size: 14),
                         const SizedBox(width: 5),
                         Text(
                           '${doctor.rating} (${doctor.reviews} تقييم)',
@@ -3709,27 +4389,49 @@ class _DoctorCard extends StatelessWidget {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 9),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 9, vertical: 5),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFDFF4EC),
+                        color: kTileMint,
                         borderRadius: BorderRadius.circular(10),
                       ),
-                      child: Text(
-                        '${doctor.availability} • من 1:00 م',
-                        style: const TextStyle(fontSize: 10.5, color: Color(0xFF2E8C7B), fontWeight: FontWeight.w600),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: <Widget>[
+                          const Icon(Icons.bookmark_border,
+                              size: 12, color: kInkMint),
+                          const SizedBox(width: 4),
+                          Text(
+                            '${doctor.availability} • من 1:00 م',
+                            style: const TextStyle(
+                                fontSize: 10.5,
+                                color: kInkMint,
+                                fontWeight: FontWeight.w700),
+                          ),
+                        ],
                       ),
                     ),
                   ],
                 ),
               ),
-              IconButton(
-                onPressed: onFavorite,
-                tooltip: 'حفظ الطبيب',
-                icon: Icon(
-                  favorite ? Icons.bookmark : Icons.bookmark_border,
-                  color: favorite ? kMint : kMuted,
+              const SizedBox(width: 8),
+              Material(
+                color: kTileBlue,
+                borderRadius: BorderRadius.circular(14),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(14),
+                  onTap: onFavorite,
+                  child: SizedBox(
+                    width: 44,
+                    height: 44,
+                    child: Icon(
+                      favorite ? Icons.bookmark : Icons.bookmark_border,
+                      color: kInkBlue,
+                      size: 21,
+                    ),
+                  ),
                 ),
               ),
             ],
@@ -3758,19 +4460,15 @@ class _ResultCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: kLine),
-      ),
+      padding: const EdgeInsets.all(16),
+      decoration: cardDeco(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              _InitialAvatar(name: doctor.name, size: 56, tint: doctor.tint),
+              _InitialAvatar(name: doctor.name, size: 58, tint: doctor.tint),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -3781,7 +4479,10 @@ class _ResultCard extends StatelessWidget {
                         Expanded(
                           child: Text(
                             doctor.name,
-                            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: kNavy),
+                            style: const TextStyle(
+                                fontSize: 15.5,
+                                fontWeight: FontWeight.w800,
+                                color: kNavy),
                           ),
                         ),
                         InkWell(
@@ -3790,7 +4491,9 @@ class _ResultCard extends StatelessWidget {
                           child: Padding(
                             padding: const EdgeInsets.all(6),
                             child: Icon(
-                              favorite ? Icons.favorite : Icons.favorite_border,
+                              favorite
+                                  ? Icons.favorite
+                                  : Icons.favorite_border,
                               size: 20,
                               color: favorite ? kDanger : kMuted,
                             ),
@@ -3802,10 +4505,11 @@ class _ResultCard extends StatelessWidget {
                       doctor.specialty,
                       style: const TextStyle(fontSize: 12, color: kMuted),
                     ),
-                    const SizedBox(height: 5),
+                    const SizedBox(height: 6),
                     Row(
                       children: <Widget>[
-                        _Stars(rating: double.parse(doctor.rating), size: 13),
+                        _Stars(
+                            rating: double.parse(doctor.rating), size: 13),
                         const SizedBox(width: 5),
                         Text(
                           '${doctor.rating} (${doctor.reviews})',
@@ -3821,25 +4525,35 @@ class _ResultCard extends StatelessWidget {
           const SizedBox(height: 12),
           Row(
             children: <Widget>[
-              _MiniTag(text: doctor.availability, tint: const Color(0xFFDFF4EC), ink: const Color(0xFF2E8C7B)),
+              Flexible(
+                  child: _MiniTag(
+                      text: doctor.availability,
+                      tint: kTileMint,
+                      ink: kInkMint)),
               const SizedBox(width: 6),
-              Flexible(child: _MiniTag(text: doctor.clinic, tint: const Color(0xFFE4F0F7), ink: kNavy)),
+              Flexible(
+                  child: _MiniTag(
+                      text: doctor.clinic, tint: kTileBlue, ink: kInkBlue)),
               const SizedBox(width: 6),
-              _MiniTag(text: doctor.price, tint: const Color(0xFFE4F0F7), ink: kNavy),
-            ],
-          ),
-          const SizedBox(height: 12),
-          SizedBox(
-            height: 44,
-            child: ElevatedButton(
-              onPressed: onBook,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: kMint,
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              _MiniTag(text: doctor.price, tint: kTileBlue, ink: kInkBlue),
+              const SizedBox(width: 8),
+              SizedBox(
+                height: 40,
+                child: ElevatedButton(
+                  onPressed: onBook,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: kCta,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12)),
+                  ),
+                  child: const Text('حجز الآن',
+                      style: TextStyle(
+                          fontWeight: FontWeight.w800, fontSize: 12.5)),
+                ),
               ),
-              child: const Text('حجز الآن', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
-            ),
+            ],
           ),
         ],
       ),
@@ -3858,13 +4572,70 @@ class _MiniTag extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-      decoration: BoxDecoration(color: tint, borderRadius: BorderRadius.circular(10)),
+      decoration:
+          BoxDecoration(color: tint, borderRadius: BorderRadius.circular(10)),
       child: Text(
         text,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: TextStyle(fontSize: 10.5, color: ink, fontWeight: FontWeight.w600),
+        style: TextStyle(
+            fontSize: 10.5, color: ink, fontWeight: FontWeight.w600),
       ),
+    );
+  }
+}
+
+class _PayBadge extends StatelessWidget {
+  const _PayBadge({required this.method});
+
+  final String method;
+
+  @override
+  Widget build(BuildContext context) {
+    Color bg;
+    Color fg;
+    String letter;
+    IconData? icon;
+    switch (method) {
+      case 'نقدي':
+        bg = kTileMint;
+        fg = kInkMint;
+        letter = '';
+        icon = Icons.payments_outlined;
+        break;
+      case 'فودافون كاش':
+        bg = const Color(0xFFE60000);
+        fg = Colors.white;
+        letter = 'V';
+        break;
+      case 'فوري':
+        bg = const Color(0xFFFFC300);
+        fg = Colors.white;
+        letter = 'F';
+        break;
+      case 'إنستا باي':
+        bg = const Color(0xFF7B2FBE);
+        fg = Colors.white;
+        letter = 'I';
+        break;
+      default:
+        bg = kTileBlue;
+        fg = kInkBlue;
+        letter = '';
+        icon = Icons.credit_card;
+    }
+    return Container(
+      width: 42,
+      height: 42,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(color: bg, shape: BoxShape.circle),
+      child: icon != null
+          ? Icon(icon, color: fg, size: 21)
+          : Text(
+              letter,
+              style: TextStyle(
+                  color: fg, fontSize: 17, fontWeight: FontWeight.w900),
+            ),
     );
   }
 }
@@ -3877,61 +4648,101 @@ class _BottomNav extends StatelessWidget {
 
   static const List<String> _labels = <String>[
     'الرئيسية',
-    'البحث',
     'المواعيد',
-    'المفضلة',
-    'حسابي',
+    'الرسائل',
+    'حسابي'
   ];
   static const List<IconData> _icons = <IconData>[
     Icons.home_outlined,
-    Icons.search,
     Icons.calendar_month_outlined,
-    Icons.favorite_border,
+    Icons.chat_bubble_outline,
     Icons.person_outline,
   ];
 
   @override
   Widget build(BuildContext context) {
     return Container(
+      padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
       decoration: const BoxDecoration(
         color: Colors.white,
-        border: Border(top: BorderSide(color: kLine)),
+        boxShadow: <BoxShadow>[
+          BoxShadow(
+              color: Color(0x140F2E45), blurRadius: 18, offset: Offset(0, -6))
+        ],
       ),
       child: SafeArea(
         top: false,
-        child: SizedBox(
-          height: 64,
-          child: Row(
-            children: <Widget>[
-              for (int i = 0; i < _labels.length; i++)
-                Expanded(
-                  child: InkWell(
-                    onTap: () => onSelect(i),
+        child: Row(
+          children: <Widget>[
+            for (int i = 0; i < _labels.length; i++)
+              Expanded(
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(18),
+                  onTap: () => onSelect(i),
+                  child: Container(
+                    height: 52,
+                    margin: const EdgeInsets.symmetric(horizontal: 3),
+                    decoration: BoxDecoration(
+                      color: index == i ? kCta : Colors.transparent,
+                      borderRadius: BorderRadius.circular(18),
+                    ),
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: <Widget>[
-                        Icon(
-                          _icons[i],
-                          size: 22,
-                          color: index == i ? kMint : kMuted,
-                        ),
-                        const SizedBox(height: 4),
+                        Icon(_icons[i],
+                            size: 21,
+                            color: index == i ? Colors.white : kMuted),
+                        const SizedBox(height: 3),
                         Text(
                           _labels[i],
                           style: TextStyle(
-                            fontSize: 10.5,
-                            fontWeight: index == i ? FontWeight.w800 : FontWeight.w500,
-                            color: index == i ? kMint : kMuted,
+                            fontSize: 10,
+                            fontWeight: index == i
+                                ? FontWeight.w800
+                                : FontWeight.w500,
+                            color: index == i ? Colors.white : kMuted,
                           ),
                         ),
                       ],
                     ),
                   ),
                 ),
-            ],
-          ),
+              ),
+          ],
         ),
       ),
+    );
+  }
+}
+
+class _CardGrid extends StatelessWidget {
+  const _CardGrid({required this.items, required this.columns});
+
+  final List<Widget> items;
+  final int columns;
+  final double spacing = 14;
+
+  @override
+  Widget build(BuildContext context) {
+    if (columns <= 1) {
+      return Column(
+        children: <Widget>[
+          for (final Widget item in items)
+            Padding(padding: EdgeInsets.only(bottom: spacing), child: item),
+        ],
+      );
+    }
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints c) {
+        final double w = (c.maxWidth - spacing * (columns - 1)) / columns;
+        return Wrap(
+          spacing: spacing,
+          runSpacing: spacing,
+          children: <Widget>[
+            for (final Widget item in items) SizedBox(width: w, child: item),
+          ],
+        );
+      },
     );
   }
 }
@@ -3959,7 +4770,8 @@ class _TopBar extends StatelessWidget {
               textAlign: TextAlign.center,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: kNavy),
+              style: const TextStyle(
+                  fontSize: 17, fontWeight: FontWeight.w800, color: kNavy),
             ),
           ),
           const SizedBox(width: 48),
@@ -3984,7 +4796,10 @@ class _TagPill extends StatelessWidget {
       ),
       child: Text(
         text,
-        style: const TextStyle(fontSize: 11.5, color: Color(0xFF2E8C7B), fontWeight: FontWeight.w700),
+        style: const TextStyle(
+            fontSize: 11.5,
+            color: Color(0xFF2E8C7B),
+            fontWeight: FontWeight.w700),
       ),
     );
   }
@@ -4014,7 +4829,8 @@ class _InfoLine extends StatelessWidget {
 }
 
 class _InvoiceRow extends StatelessWidget {
-  const _InvoiceRow({required this.label, required this.value, this.bold = false});
+  const _InvoiceRow(
+      {required this.label, required this.value, this.bold = false});
 
   final String label;
   final String value;
@@ -4071,7 +4887,8 @@ class _StatBlock extends StatelessWidget {
             const SizedBox(width: 5),
             Text(
               value,
-              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: kNavy),
+              style: const TextStyle(
+                  fontSize: 17, fontWeight: FontWeight.w800, color: kNavy),
             ),
           ],
         ),
@@ -4104,27 +4921,38 @@ class _ChoiceBox extends StatelessWidget {
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
       child: Container(
-        height: 54,
+        height: 58,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          gradient: selected ? kBrandGrad : null,
-          color: selected ? null : Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: selected ? Colors.transparent : kLine),
+          color: selected ? kCta : Colors.white,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: selected ? kCta : kLine),
+          boxShadow: selected
+              ? const <BoxShadow>[
+                  BoxShadow(
+                      color: Color(0x3300A87E),
+                      blurRadius: 14,
+                      offset: Offset(0, 6))
+                ]
+              : null,
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: <Widget>[
-            Icon(icon, size: 18, color: selected ? Colors.white : kNavy),
+            Icon(icon, size: 19, color: selected ? Colors.white : kNavy),
             const SizedBox(width: 8),
             Text(
               label,
               style: TextStyle(
-                fontSize: 14,
+                fontSize: 14.5,
                 fontWeight: FontWeight.w700,
                 color: selected ? Colors.white : kNavy,
               ),
             ),
+            if (selected) ...<Widget>[
+              const SizedBox(width: 6),
+              const Icon(Icons.check_circle, size: 17, color: Colors.white),
+            ],
           ],
         ),
       ),
@@ -4216,7 +5044,9 @@ class _SettingsRow extends StatelessWidget {
                   width: 36,
                   height: 36,
                   decoration: BoxDecoration(
-                    color: danger ? const Color(0xFFFBE3E7) : const Color(0xFFE3F2EE),
+                    color: danger
+                        ? const Color(0xFFFBE3E7)
+                        : const Color(0xFFE3F2EE),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Icon(icon, size: 19, color: danger ? kDanger : kNavy),
@@ -4235,14 +5065,18 @@ class _SettingsRow extends StatelessWidget {
                 if (badge != null)
                   Container(
                     margin: const EdgeInsets.only(left: 6),
-                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                     decoration: BoxDecoration(
                       color: kDanger,
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Text(
                       badge!,
-                      style: const TextStyle(fontSize: 10, color: Colors.white, fontWeight: FontWeight.w700),
+                      style: const TextStyle(
+                          fontSize: 10,
+                          color: Colors.white,
+                          fontWeight: FontWeight.w700),
                     ),
                   ),
                 if (trailing != null)
@@ -4256,14 +5090,16 @@ class _SettingsRow extends StatelessWidget {
             ),
           ),
         ),
-        if (!last) const Divider(height: 1, indent: 14, endIndent: 14, color: kLine),
+        if (!last)
+          const Divider(height: 1, indent: 14, endIndent: 14, color: kLine),
       ],
     );
   }
 }
 
 class _LocationRow extends StatelessWidget {
-  const _LocationRow({required this.icon, required this.label, required this.value});
+  const _LocationRow(
+      {required this.icon, required this.label, required this.value});
 
   final IconData icon;
   final String label;
@@ -4284,12 +5120,14 @@ class _LocationRow extends StatelessWidget {
               children: <Widget>[
                 Text(
                   label,
-                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: kNavy),
+                  style: const TextStyle(
+                      fontSize: 13, fontWeight: FontWeight.w800, color: kNavy),
                 ),
                 const SizedBox(height: 3),
                 Text(
                   value,
-                  style: const TextStyle(fontSize: 12, color: kMuted, height: 1.6),
+                  style: const TextStyle(
+                      fontSize: 12, color: kMuted, height: 1.6),
                 ),
               ],
             ),
