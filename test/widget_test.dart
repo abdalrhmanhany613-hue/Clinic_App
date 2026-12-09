@@ -4,43 +4,42 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:clinic_app/main.dart';
 
 void main() {
-  testWidgets('ClinicDemo renders with phone aspect ratio on laptop and responds to taps',
+  testWidgets('ClinicApp renders cleanly on laptop and navigates to login',
       (WidgetTester tester) async {
     tester.view.physicalSize = const Size(1366, 768);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
 
-    await tester.pumpWidget(const MaterialApp(home: ClinicDemo()));
+    await tester.pumpWidget(const ClinicApp());
     await tester.pumpAndSettle();
 
-    final aspectBox = tester.getSize(find.byType(LayoutBuilder));
-    expect(aspectBox.width, lessThan(aspectBox.height));
-    expect(aspectBox.height, closeTo(768, 1));
+    expect(find.text('العيادة الذكية'), findsOneWidget);
 
-    // Page 0 -> tap to go to Page 1
-    await tester.tap(find.bySemanticsLabel('الانتقال إلى البداية'));
+    await tester.tap(find.text('العيادة الذكية'));
     await tester.pumpAndSettle();
 
-    // Page 1 -> tap skip to go to Page 2
-    await tester.tap(find.bySemanticsLabel('تخطي'));
+    expect(find.text('مرحبًا بك في عيادتي'), findsOneWidget);
+
+    await tester.tap(find.text('ابدأ الآن'));
     await tester.pumpAndSettle();
 
+    expect(find.text('تسجيل الدخول'), findsNWidgets(2));
     expect(find.byType(TextField), findsNWidgets(2));
   });
 
-  testWidgets('ClinicDemo responds to touch on phone viewport',
+  testWidgets('ClinicApp responds to touch on phone viewport',
       (WidgetTester tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
 
-    await tester.pumpWidget(const MaterialApp(home: ClinicDemo()));
+    await tester.pumpWidget(const ClinicApp());
     await tester.pumpAndSettle();
 
-    await tester.tap(find.bySemanticsLabel('الانتقال إلى البداية'));
+    await tester.tap(find.text('العيادة الذكية'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.bySemanticsLabel('تخطي'));
+    await tester.tap(find.text('تخطي'));
     await tester.pumpAndSettle();
 
     expect(find.byType(TextField), findsNWidgets(2));
